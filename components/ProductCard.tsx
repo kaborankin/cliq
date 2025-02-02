@@ -1,0 +1,69 @@
+// components/product/ProductCard.tsx
+"use client";
+import { Product } from '@/types/Product';
+import { Card, CardContent, CardFooter } from "@/components/ui/card";
+import Image from "next/image";
+import Link from 'next/link';
+import { useCart } from '@/context/CartContext';
+import { FaHeart } from "react-icons/fa";
+import { useState } from "react";
+
+interface ProductCardProps {
+  product: Product;
+}
+
+const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
+  const { addToCart } = useCart();
+  const [liked, setLiked] = useState(false);
+  const price = product.sync_variants?.[0]?.retail_price || product.price || '0';
+  const currency = product.sync_variants?.[0]?.currency || 'GBP';
+  const imageUrl = product.sync_product?.thumbnail_url || product.thumbnail;
+
+  const toggleLike = (e: React.MouseEvent) => {
+    e.preventDefault(); // Prevent navigating when clicking the like button
+    setLiked((prev) => !prev);
+  };
+
+  return (
+    <Link href={`/products/${product.sync_product.id}`}>
+      <Card className="overflow-hidden relative">
+        <CardContent className="p-0">
+          <Image
+            width={300}
+            height={300}
+            alt={`Product thumbnail of ${product.sync_product.name}`}
+            className="w-full object-cover h-auto"
+            src={imageUrl}
+            priority
+          />
+          {/* Like button positioned at top-right */}
+          <button 
+            onClick={toggleLike}
+            className="absolute top-2 right-2 p-2 rounded-full"
+            style={{
+              background: liked ? "red" : "rgba(255, 255, 255, 0.8)"
+            }}
+          >
+            <FaHeart fill={liked ? "white" : "gray"} size={20} />
+          </button>
+        </CardContent>
+        <CardFooter className="text-sm flex flex-col justify-between">
+          <b>{product.sync_product.name}</b>
+          <p className="text-current">£{parseFloat(price).toFixed(2)} {currency}</p>
+          {/* Added Add to Cart button */}
+          <button
+            onClick={(e) => { 
+              e.preventDefault(); 
+              addToCart({ ...product, variant_id: product.variant_id ?? 0 });
+            }}
+            className="bg-primary text-white px-4 py-2 mt-2 rounded-md"
+          >
+            Add to Cart
+          </button>
+        </CardFooter>
+      </Card>
+    </Link>
+  );
+};
+
+export default ProductCard;

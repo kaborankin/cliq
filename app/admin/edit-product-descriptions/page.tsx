@@ -1,7 +1,7 @@
 import React from "react";
 // Removed unused 'redirect' import
 // import { redirect } from "next/navigation";
-import { getAllProducts } from "@/actions/products";
+import { getAllProducts } from "@/actions/getAllProducts";
 import ToastNotifierWrapper from "@/components/ToastNotifierWrapper";
 import { updateDescriptionAction } from "@/app/admin/edit-product-descriptions/actions"; // import server action from the new file
 

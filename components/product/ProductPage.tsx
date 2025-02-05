@@ -140,7 +140,7 @@ const ProductPage: React.FC<ProductPageProps> = ({ product }) => {
                 </div>
             </div>
             <div className="px-16 pb-6">
-                <ReviewSection />
+                <ReviewSection productId={Number(product.id)} />
             </div>
             <Toaster />
         </div>

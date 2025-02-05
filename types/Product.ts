@@ -89,6 +89,15 @@ export interface PrintfulApiProduct {
   sync_variants?: SyncVariant[];
 }
 
+// Added new interface for PrintfulCategory
+export interface PrintfulCategory {
+  id: number;
+  title: string;
+  parent_id: number;
+  image_url: string;
+  slug: string;
+}
+
 export interface Product {
   id: number;
   external_id: string;
@@ -117,6 +126,8 @@ export interface Product {
   isInStock: boolean;
   printful_id?: string;
   categorySlug?: string; // Add this line
+  printful_category?: PrintfulCategory; // Make sure this is optional
+  mockups?: string[]
 }
 
 // Cart Types
@@ -145,12 +156,12 @@ export interface CartState {
 // Category Type
 export interface Category {
   id: number;
-  parent_id: number;
-  image_url: string;
-  catalog_position: number;
-  size: string;
   title: string;
+  imageUrl: string; // Optional property
+  slug: string;
+  parent_id?: number | null;
 }
+
 // Store Type
 export interface StoreInfo {
   id: number;
@@ -177,6 +188,16 @@ export interface CheckoutItem {
   size?: string;
   thumbnail?: string;
   productName: string;
+}
+
+import { Document as MongooseDocument } from "mongoose";
+
+export interface ReviewDocument extends MongooseDocument {
+  productId: number;
+  rating: number;
+  text: string;
+  images: string[];
+  createdAt: string
 }
 
 export function isValidProductId(id: unknown): id is number {

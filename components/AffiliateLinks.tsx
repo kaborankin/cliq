@@ -60,7 +60,7 @@ const AffiliateLinks = () => {
         ))}
         <div className="mt-8 text-center text-sm text-gray-600">
           <p>
-            This section contains affiliate links. We may earn a commission if you make a purchase through these links, at no additional cost to you. As affiliate partners, we earn from qualifying purchases. Read our <a href="/TermsOfUse" target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline">full disclosure</a> for more information.
+            This section contains affiliate links. We may earn a commission if you make a purchase through these links, at no additional cost to you. As affiliate partners, we earn from qualifying purchases. Read our <a href="/terms" target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline">full disclosure</a> for more information.
           </p>
         </div>
       </div>

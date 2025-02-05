@@ -1,6 +1,6 @@
 import { Product } from '@/types/Product';
 import dynamic from 'next/dynamic';
-import { getAllProducts } from "@/actions/products";
+import { getAllProducts } from "@/actions/getAllProducts";
 
 export async function getTrendingProducts(): Promise<Product[]> {
     try {

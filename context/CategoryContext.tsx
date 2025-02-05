@@ -2,7 +2,7 @@
 
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { getCategories } from '@/actions/getCategories';
-import { Category } from '@/types/Category';
+import { Category } from '@/types/Product';
 
 interface CategoryContextType {
   categories: Category[];

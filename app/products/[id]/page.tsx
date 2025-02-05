@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation';
 import ProductPage from '../../../components/product/ProductPage';
-import { getAllProducts } from "@/actions/products";
+import { getAllProducts } from "@/actions/getAllProducts";
 import { Metadata } from 'next';
 
 export interface PageProps {

@@ -1,5 +1,5 @@
 import { Product } from '@/types/Product';
-import { getAllProducts } from "@/actions/products";
+import { getAllProducts } from "@/actions/getAllProducts";
 
 export async function getFeaturedProducts(): Promise<Product[]> {
   try {

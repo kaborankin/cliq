@@ -11,5 +11,5 @@ export interface APIError {
 
 // Explicitly re-export members to avoid ambiguity
 export type { Product, SyncVariant, SyncProduct } from './Product';
-export type { Category } from './Category';
+export type { Category } from './Product';
 // ...other exports...

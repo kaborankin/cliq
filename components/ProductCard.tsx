@@ -37,7 +37,7 @@ const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
             priority
           />
           {/* Like button positioned at top-right */}
-          <button 
+          <button
             onClick={toggleLike}
             className="absolute top-2 right-2 p-2 rounded-full"
             style={{
@@ -52,9 +52,15 @@ const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
           <p className="text-current">£{parseFloat(price).toFixed(2)} {currency}</p>
           {/* Added Add to Cart button */}
           <button
-            onClick={(e) => { 
-              e.preventDefault(); 
-              addToCart({ ...product, variant_id: product.variant_id ?? 0 });
+            onClick={(e) => {
+              e.preventDefault();
+              const priceInPounds = parseFloat(price); // Pass price in pounds
+              addToCart({
+                ...product,
+                variant_id: product.variant_id ?? 0,
+                price: priceInPounds.toFixed(2), // convert number to string
+                // Removed currency property as it's not part of CartItem
+              });
             }}
             className="bg-primary text-white px-4 py-2 mt-2 rounded-md"
           >

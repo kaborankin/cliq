@@ -1,7 +1,14 @@
+// types/global.d.ts
+
+interface GTagEvent {
+  event: string;
+  [key: string]: string | number | undefined;
+}
+
 declare global {
   interface Window {
-    gtag: (...args: any[]) => void;
+      dataLayer: GTagEvent[];
   }
 }
 
-export {};
+export {}; // This line is important!  It tells TypeScript to treat this as a module declaration.

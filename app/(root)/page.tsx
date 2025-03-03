@@ -1,14 +1,10 @@
 import HeroSection from '@/components/HeroSection';
 import AnnouncementBar from '@/components/AnnouncementBar';
 import FeaturedProductsGrid from "@/components/FeaturedProductsGrid";
-import TrendingProductsGrid from "@/components/FeaturedProductsGrid";
+import TrendingProductsGrid from "@/components/TrendingProductsGrid";
 import NewsletterPopup from '@/components/NewsletterPopup';
-import AffiliateLinks from "@/components/AffiliateLinks";
 import { getFeaturedProducts } from "@/actions/getFeaturedProducts";
 import { getTrendingProducts } from "@/actions/getTrendingProducts";
-import Image from 'next/image'; // Import Image component
-import CategorySection from '@/components/CategorySection';
-import { getCategories } from '@/actions/getCategories';
 
 
 export const dynamic = 'force-dynamic'; // Ensure the route is marked as dynamic
@@ -16,7 +12,6 @@ export const dynamic = 'force-dynamic'; // Ensure the route is marked as dynamic
 export default async function Home() {
   const featuredProducts = await getFeaturedProducts();
   const trendingProducts = await getTrendingProducts();
-  const categories = await getCategories();
 
 
   return (
@@ -48,19 +43,9 @@ export default async function Home() {
             ))}
           </div>
         </section>
-          {/* Top Picks */}
-          <CategorySection categories={categories.slice(0, 4)} />
+          
          
-        <section className="white_container relative">
-        <Image
-          src="/img2.png"
-          fill
-          style={{ objectFit: "cover" }}
-          quality={100}
-          priority
-          alt="Additional content image"
-        />
-      </section>
+        
       {/* trending Products */}
       <section className="section_container py-16 bg-gray-50">
           <div className="container mx-auto px-4">
@@ -80,33 +65,48 @@ export default async function Home() {
 
         {/* Newsletter Popup */}
         <NewsletterPopup />
-        <AffiliateLinks />
          {/* Add newsletter signup and contact section: */}
-         <section className="container mx-auto px-4 my-8 py-8 bg-gray-50 rounded-lg shadow-md">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-            <div>
-              <h2 className="text-3xl font-bold mb-4">Subscribe to our Newsletter</h2>
-              <p className="mb-4">Stay up-to-date with our latest news and offers.</p>
-              <form className="flex flex-col space-y-4">
-                <input
-                  type="email"
-                  placeholder="Enter your email"
-                  className="p-3 border rounded"
-                />
-                <button type="submit" className="bg-primary text-white p-3 rounded">
-                  Subscribe
-                </button>
-              </form>
+         <section className="container mx-auto px-4 my-16">
+    <div className="bg-gray-100 rounded-lg shadow-xl overflow-hidden">
+        <div className="md:flex">
+            <div className="md:w-1/2 p-8">
+                <h2 className="text-3xl font-bold text-gray-800 mb-4">
+                    Stay Connected
+                </h2>
+                <p className="text-gray-700 mb-6">
+                    Subscribe to our newsletter for exclusive deals and the
+                    latest updates.
+                </p>
+                <form className="flex flex-col sm:flex-row">
+                    <input
+                        type="email"
+                        placeholder="Enter your email"
+                        className="p-3 rounded-l-md focus:outline-none text-gray-700 flex-grow"
+                    />
+                    <button
+                        type="submit"
+                        className="bg-primary text-white p-3 rounded-r-md hover:bg-primary-dark focus:outline-none"
+                    >
+                        Subscribe
+                    </button>
+                </form>
             </div>
-            <div>
-              <h2 className="text-3xl font-bold mb-4">Get in Touch</h2>
-              <p className="mb-4">Have questions or feedback? Contact us!</p>
-              <a href="/about" className="bg-primary text-white p-3 rounded inline-block">
-                Contact Us
-              </a>
+            <div className="md:w-1/2 p-8 bg-primary text-white">
+                <h2 className="text-3xl font-bold mb-4">Contact Us</h2>
+                <p className="mb-6">
+                    We&apos;re here to help! Reach out with any questions or
+                    feedback.
+                </p>
+                <a
+                    href="/about"
+                    className="inline-block bg-white text-primary font-semibold py-3 px-6 rounded-md hover:bg-gray-100 transition-colors duration-300"
+                >
+                    Contact Us
+                </a>
             </div>
-          </div>
-        </section>
+        </div>
+    </div>
+</section>
       </main>
     </>
   );

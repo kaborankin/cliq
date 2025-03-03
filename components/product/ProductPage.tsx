@@ -1,11 +1,13 @@
 'use client';
-import React, { useState, useCallback, useMemo } from "react";
+import React, { useState, useCallback, useMemo, useEffect } from "react";
 import Image from "next/image";
 import { SyncVariant, Product } from "@/types/Product";
 import { useCart } from "@/context/CartContext";
 import { Toaster, toast } from "react-hot-toast";
 import { placeholderImageUrl } from '@/lib/utils/utils';
 import { ReviewSection } from "@/components/ReviewSection";
+import TrendingProductsGrid from "@/components/TrendingProductsGrid"; // New import
+import { getTrendingProducts } from "@/actions/getTrendingProducts";
 
 interface ProductPageProps {
     product: Product;
@@ -22,6 +24,7 @@ const ProductPage: React.FC<ProductPageProps> = ({ product }) => {
     }, [product.sync_variants]);
     const [selectedVariant, setSelectedVariant] = useState<SyncVariant | null>(initialVariant);
     const { addToCart } = useCart();
+    
 
     // Remove extra description state and effect; compute description once.
     const description = useMemo(() => {
@@ -32,6 +35,16 @@ const ProductPage: React.FC<ProductPageProps> = ({ product }) => {
         setSelectedVariant(variant);
         setQuantity(1);
     }, []);
+
+    useEffect(() => {
+        window.dataLayer = window.dataLayer || [];
+        window.dataLayer.push({
+            event: 'productView',
+            productName: product.name,
+            productId: product.id,
+            productImageUrl: product.thumbnail, // Optional
+        });
+    }, [product]);
 
     const handleAddToCart = useCallback(() => {
         if (!selectedVariant) {
@@ -52,6 +65,15 @@ const ProductPage: React.FC<ProductPageProps> = ({ product }) => {
 
         addToCart(item);
         toast.success("Product added to cart!");
+
+                window.dataLayer = window.dataLayer || [];
+                window.dataLayer.push({
+                    event: 'addToCart',
+                    productName: product.name,
+                    productId: product.id,
+                    productPrice: selectedVariant.retail_price,
+                });
+
     }, [product, selectedVariant, quantity, addToCart]);
 
     const imageUrl = useMemo(() => {
@@ -65,6 +87,16 @@ const ProductPage: React.FC<ProductPageProps> = ({ product }) => {
     const selectedPrice = useMemo(() => {
         return selectedVariant?.retail_price || "0";
     }, [selectedVariant]);
+
+    const [trendingProducts, setTrendingProducts] = useState<Product[]>([]);
+  
+    useEffect(() => {
+      const fetchTrending = async () => {
+        const trending = await getTrendingProducts();
+        setTrendingProducts(trending);
+      };
+      fetchTrending();
+    }, []);
 
     return (
         <div className="relative">
@@ -141,6 +173,10 @@ const ProductPage: React.FC<ProductPageProps> = ({ product }) => {
             </div>
             <div className="px-16 pb-6">
                 <ReviewSection productId={Number(product.id)} />
+            </div>
+            {/* Added suggested products heading and grid */}
+            <div className="px-16 pb-6">
+                <h2 className="text-2xl font-semibold mb-4">Suggested Products</h2>                <TrendingProductsGrid products={trendingProducts} />
             </div>
             <Toaster />
         </div>

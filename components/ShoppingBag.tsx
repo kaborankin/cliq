@@ -109,72 +109,74 @@ const ShoppingBag: React.FC<ShoppingBagProps> = ({ className, totalItems}) => {
       {isOpen && (
         <div 
           key="shopping-bag-overlay"
-          className="fixed inset-0 bg-black bg-opacity-50 z-50 flex justify-end"
+          className="fixed inset-0 bg-black bg-opacity-50 z-[100] flex justify-end"
         >
-          <div className="bg-white w-full max-w-md h-full overflow-hidden flex flex-col">
-            <div className="flex justify-between items-center p-4 border-b">
-              <h2 className="text-xl font-semibold">Shopping Cart</h2>
-              <button
-                onClick={() => setIsOpen(false)}
-                className="p-2 hover:bg-gray-100 rounded-full"
-              >
-                <FaTimes />
-              </button>
-            </div>
-
-            <div className="flex-1 overflow-y-auto p-4">
-              {items.length === 0 ? (
-                <div 
-                  key="empty-cart"
-                  className="flex flex-col items-center justify-center h-full"
+          <div className="relative z-60">
+            <div className="bg-white w-full max-w-md h-full overflow-hidden flex flex-col">
+              <div className="flex justify-between items-center p-4 border-b">
+                <h2 className="text-xl font-semibold">Shopping Cart</h2>
+                <button
+                  onClick={() => setIsOpen(false)}
+                  className="p-2 hover:bg-gray-100 rounded-full"
                 >
-                  <FaShoppingBag className="text-4xl text-gray-400 mb-4" />
-                  <p className="text-gray-500">Your cart is empty</p>
-                </div>
-              ) : (
-                <div className="space-y-4">
-                  {items.map((item) => (
-                    <CartItem
-                      key={getItemKey(item)}
-                      item={item}
-                      onRemove={removeFromCart}
-                      onUpdateQuantity={updateItemQuantity}
-                      compact
-                    />
-                  ))}
+                  <FaTimes />
+                </button>
+              </div>
+
+              <div className="flex-1 overflow-y-auto p-4">
+                {items.length === 0 ? (
+                  <div 
+                    key="empty-cart"
+                    className="flex flex-col items-center justify-center h-full"
+                  >
+                    <FaShoppingBag className="text-4xl text-gray-400 mb-4" />
+                    <p className="text-gray-500">Your cart is empty</p>
+                  </div>
+                ) : (
+                  <div className="space-y-4">
+                    {items.map((item) => (
+                      <CartItem
+                        key={getItemKey(item)}
+                        item={item}
+                        onRemove={removeFromCart}
+                        onUpdateQuantity={updateItemQuantity}
+                        compact
+                      />
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {items.length > 0 && (
+                <div 
+                  key="cart-footer"
+                  className="border-t p-4 bg-white"
+                >
+                  <div className="flex justify-between mb-4">
+                    <span className="font-semibold">Total</span>
+                    <span className="font-semibold">£{total.toFixed(2)}</span>
+                  </div>
+
+                  {error && (
+                    <div 
+                      key="error-message"
+                      className="text-red-500 text-sm mb-4"
+                    >
+                      {error}
+                    </div>
+                  )}
+
+                  <button
+                    onClick={handleCheckout}
+                    disabled={isLoading}
+                    className="w-full bg-primary text-white py-3 rounded-lg font-semibold
+                      hover:bg-primary-dark transition-colors disabled:bg-gray-400"
+                  >
+                    {isLoading ? "Processing..." : "Checkout"}
+                  </button>
                 </div>
               )}
             </div>
-
-            {items.length > 0 && (
-              <div 
-                key="cart-footer"
-                className="border-t p-4 bg-white"
-              >
-                <div className="flex justify-between mb-4">
-                  <span className="font-semibold">Total</span>
-                  <span className="font-semibold">£{total.toFixed(2)}</span>
-                </div>
-
-                {error && (
-                  <div 
-                    key="error-message"
-                    className="text-red-500 text-sm mb-4"
-                  >
-                    {error}
-                  </div>
-                )}
-
-                <button
-                  onClick={handleCheckout}
-                  disabled={isLoading}
-                  className="w-full bg-primary text-white py-3 rounded-lg font-semibold
-                    hover:bg-primary-dark transition-colors disabled:bg-gray-400"
-                >
-                  {isLoading ? "Processing..." : "Checkout"}
-                </button>
-              </div>
-            )}
           </div>
         </div>
       )}

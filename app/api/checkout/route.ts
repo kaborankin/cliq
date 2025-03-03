@@ -1,8 +1,9 @@
-
 // app/api/checkout/route.ts
 import { NextResponse, NextRequest } from "next/server";
 import Stripe from "stripe";
 import { CartItem } from '@/types/Product'; // Fixed casing from 'product' to 'Product'
+import dbConnect from "@/lib/dbConnect"; // new import
+import Order from "@/models/Order";      // new import
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY || "", {
   apiVersion: "2024-12-18.acacia", // Update to supported version
@@ -11,7 +12,7 @@ const stripe = new Stripe(process.env.STRIPE_SECRET_KEY || "", {
 
 export async function POST(req: NextRequest) {
   try {
-    const origin = req.headers.get("origin") || process.env.NEXT_PUBLIC_BASE_URL;
+    const origin = req.headers.get("origin") || process.env.BASE_URL;
     if (!origin) {
       throw new Error("Missing origin");
     }
@@ -25,6 +26,27 @@ export async function POST(req: NextRequest) {
         { status: 400 }
       );
     }
+
+    // New: Validate that an email is provided
+    if (!body.email) {
+      return NextResponse.json({ error: "Email is required" }, { status: 400 });
+    }
+
+    // New: Validate email format using regex
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(body.email)) {
+      return NextResponse.json({ error: "Invalid email format" }, { status: 400 });
+    }
+
+    // Connect to the database and store/update the order with email
+    await dbConnect();
+    await Order.create({
+      email: body.email,
+      items: body.items,
+      orderId: `order_${Date.now()}`,
+      status: "pending",
+      createdAt: new Date(),
+    });
 
     // Transform and validate items
     const line_items = body.items.map((item: CartItem) => {
@@ -61,7 +83,7 @@ export async function POST(req: NextRequest) {
       mode: "payment",
       success_url: `${origin}/checkout/success?session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${origin}/checkout/cancel`,
-      customer_email: body.email || "guest@example.com",
+      customer_email: body.email, // use the provided email with no fallback
       metadata: {
         orderId: `order_${Date.now()}`,
       },

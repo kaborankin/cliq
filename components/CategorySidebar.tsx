@@ -2,10 +2,13 @@
 
 import { useCategories } from '@/context/CategoryContext';
 import clsx from 'clsx';
-import Link from 'next/link';
 
 export function CategorySidebar() {
-  const { categories, selectedCategory, loading } = useCategories();
+    const { categories, selectedCategory, loading } = useCategories(); // removed setSelectedCategory
+
+    const handleCategoryClick = () => {
+        // Disabled action on click.
+    };
 
   if (loading) {
     return <div className="animate-pulse h-screen w-64 bg-gray-100 dark:bg-gray-800" />;
@@ -17,33 +20,31 @@ export function CategorySidebar() {
         <h2 className="text-lg font-semibold mb-4">Categories</h2>
         <ul className="space-y-2">
           <li>
-            <Link href="/products">
               <button
-                className={clsx(
-                  "w-full text-left px-4 py-2 rounded",
-                  selectedCategory === null
-                    ? "bg-primary text-white"
-                    : "hover:bg-gray-100 dark:hover:bg-gray-700"
-                )}
+                  onClick={() => handleCategoryClick()}
+                  className={clsx(
+                      "w-full text-left px-4 py-2 rounded",
+                      selectedCategory === null
+                          ? "bg-primary text-white"
+                          : "hover:bg-gray-100 dark:hover:bg-gray-700"
+                  )}
               >
-                All Products
+                  All Products
               </button>
-            </Link>
           </li>
           {categories.map((category) => (
             <li key={category.id}>
-              <Link href={`/collections/${decodeURIComponent(category.slug)}`}>
-                <button
+              <button
+                onClick={() => handleCategoryClick()}
                   className={clsx(
-                    "w-full text-left px-4 py-2 rounded",
-                    selectedCategory === category.slug
-                      ? "bg-primary text-white"
-                      : "hover:bg-gray-100 dark:hover:bg-gray-700"
+                      "w-full text-left px-4 py-2 rounded",
+                      selectedCategory === category.slug
+                          ? "bg-primary text-white"
+                          : "hover:bg-gray-100 dark:hover:bg-gray-700"
                   )}
-                >
+              >
                   {category.title}
-                </button>
-              </Link>
+              </button>
             </li>
           ))}
         </ul>

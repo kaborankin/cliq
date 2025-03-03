@@ -15,7 +15,7 @@ const Footer = () => {
             <div className="container mx-auto px-4">
                 <div className="flex justify-around flex-wrap items-center">
                     <div className="mb-2 text-black dark:text-gray-100 font-semibold">
-                        <p>© {currentYear} Cliqsaver</p>
+                        <p>© {currentYear} primedep</p>
                     </div>
                     <div className="mb-2">
                         <h4 className="mb-1 text-black dark:text-gray-100 font-semibold">Quick Links</h4>

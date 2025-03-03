@@ -4,8 +4,7 @@ import React from 'react';
 import {getAllProducts} from '@/actions/getAllProducts';
 import ProductGrid from '@/components/ProductsGrid';
 import { Product } from '@/types/Product';
-import { CategorySidebar } from '@/components/CategorySidebar';
-import { CategoryProvider } from '@/context/CategoryContext';
+
 
 
 export const revalidate = 3600; // Revalidate this page every hour
@@ -20,9 +19,9 @@ export default async function AllProductsPage() {
   }
 
   return (
-     <CategoryProvider>
+     
        <div className="flex">
-          <CategorySidebar />
+         
             <main className="container mx-auto px-4 py-8">
               <h1 className="text-3xl font-bold mb-6">All products</h1>
               {products.length > 0 ? (
@@ -32,6 +31,6 @@ export default async function AllProductsPage() {
               )}
             </main>
           </div>
-    </CategoryProvider>
+    
   );
 }

@@ -33,14 +33,19 @@ export async function POST(request: Request) {
     await dbConnect();
 
     try {
-        const data = await request.json();
-        const { rating, text, images, productId } = data;
+        const { rating, text, images, productId, email } = await request.json();
+        
+        // Ensure the email field is provided by the client
+        if (!email) {
+            return new Response("Email is required", { status: 400 });
+        }
 
         const newReview = await Review.create({
             rating,
             text,
             images,
-            productId
+            productId,
+            email
         });
 
         return NextResponse.json(newReview, { status: 200 });

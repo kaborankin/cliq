@@ -1,64 +1,77 @@
-'use client'
+// context/CategoryContext.tsx
+'use client';
 
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
-import { getCategories } from '@/actions/getCategories';
-import { Category } from '@/types/Product';
 
-interface CategoryContextType {
-  categories: Category[];
-  selectedCategory: string | null;
-  setSelectedCategory: (slug: string | null) => void;
-  setLoading: (loading: boolean) => void;
-  loading: boolean;
-  setCategories: (categories: Category[]) => void;
+interface Category {
+    id: number;
+    title: string;
+    slug: string;
+    imageUrl?: string | null;
+    parent_id?: number | null;
 }
 
-const CategoryContext = createContext<CategoryContextType>({
-  categories: [],
-  selectedCategory: null,
-  setSelectedCategory: () => {},
-  setLoading: () => {},
-  loading: false,
-  setCategories: () => {},
-});
+interface CategoryContextProps {
+    categories: Category[];
+    selectedCategory: string | null;
+    setSelectedCategory: (categorySlug: string | null) => void;
+    loading: boolean;
+    error: string | null;
+}
 
-export function CategoryProvider({ children }: { children: ReactNode }) {
-  const [categories, setCategories] = useState<Category[]>([]);
-  const [selectedCategory, setSelectedCategoryState] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
+const CategoryContext = createContext<CategoryContextProps | undefined>(undefined);
 
-  useEffect(() => {
-    const fetchCategories = async () => {
-      try {
-        const fetchedCategories = await getCategories();
-        setCategories(fetchedCategories);
-        setLoading(false);
-      } catch (error) {
-        console.error('Error fetching categories:', error);
-        setLoading(false);
-      }
+interface CategoryProviderProps {
+    children: ReactNode;
+}
+
+export const CategoryProvider: React.FC<CategoryProviderProps> = ({ children }) => {
+    const [categories, setCategories] = useState<Category[]>([]);
+    const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState<string | null>(null);
+
+    useEffect(() => {
+        const fetchCategories = async () => {
+            setLoading(true);
+            try {
+                const response = await fetch('/api/categories'); // Your API endpoint
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                const data: Category[] = await response.json();
+                setCategories(data);
+                setError(null);
+            } catch (e: any) {
+                setError(e.message);
+                setCategories([]);
+            } finally {
+                setLoading(false);
+            }
+        };
+
+        fetchCategories();
+    }, []);
+
+    const value: CategoryContextProps = {
+        categories,
+        selectedCategory,
+        setSelectedCategory,
+        loading,
+        error,
     };
-    fetchCategories();
-  }, []);
 
-  const handleSetSelectedCategory = (slug: string | null) => {
-    setSelectedCategoryState(slug);
-  };
+    return (
+        <CategoryContext.Provider value={value}>
+            {children}
+        </CategoryContext.Provider>
+    );
+};
 
-  return (
-    <CategoryContext.Provider value={{
-      categories,
-      selectedCategory,
-      setSelectedCategory: handleSetSelectedCategory,
-      loading,
-      setLoading,
-      setCategories
-    }}>
-      {children}
-    </CategoryContext.Provider>
-  );
-}
-
-export function useCategories() {
-  return useContext(CategoryContext);
-}
+export const useCategories = () => {
+    const context = useContext(CategoryContext);
+    if (!context) {
+        throw new Error("useCategories must be used within a CategoryProvider");
+    }
+    return context;
+};

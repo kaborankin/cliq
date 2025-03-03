@@ -5,6 +5,7 @@ export interface ReviewDocument extends Document {
     productId: number;
     rating: number;
     text: string;
+    email: string;
     images: string[];
     createdAt: Date;  // added createdAt
     updatedAt: Date;  // added updatedAt

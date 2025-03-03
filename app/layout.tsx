@@ -3,27 +3,47 @@ import "./globals.css";
 import { Metadata } from 'next';
 import { LayoutWrapper } from './LayoutWrapper';
 
-const workSans = localFont({
+const neutron = localFont({
   src: [
-    { path: "./fonts/WorkSans-Black.ttf", weight: "900" },
-    { path: "./fonts/WorkSans-ExtraBold.ttf", weight: "800" },
-    { path: "./fonts/WorkSans-Bold.ttf", weight: "700" },
-    { path: "./fonts/WorkSans-SemiBold.ttf", weight: "600" },
-    { path: "./fonts/WorkSans-Medium.ttf", weight: "500" },
-    { path: "./fonts/WorkSans-Regular.ttf", weight: "400" },
-    { path: "./fonts/WorkSans-Thin.ttf", weight: "200" },
-    { path: "./fonts/WorkSans-ExtraLight.ttf", weight: "100" },
+    { path: "./fonts/Neutron-Regular.ttf", weight: "400" }, // Adjust path and weight as needed
+    // Add other weights if you have them (e.g., { path: "./fonts/Neutron-Bold.ttf", weight: "700" })
   ],
-  variable: '--font-work-sans',
-  preload: true,
+  variable: '--font-neutron',
   display: 'swap',
 });
 
 export const metadata: Metadata = {
-  title: 'Cliqsaver',
-  description: 'Your digital commerce solution',
+  title: "Primedep - Trendy and affordable gym wear and accessories for workout, Sport & fashion shop",
+  description: "Discover the latest in work-out trends and premium sport accessories at Primedep. Shop stylish apparel, performance gear, and more to enhance your health and performance.",
+  keywords: [
+    "mens fashion",
+    "womens fashion",
+    "clothing for women",
+    "sport accessories",
+    "activewear",
+    "mens apparel",
+    "ecommerce",
+    "kids clothing",
+    "premium menswear"
+  ],
+  openGraph: {
+    title: "Primedep - Trendy and affordable gym wear and accessories for workout",
+    description: "Explore our curated collection of men and women's clothing and sport accessories. Embrace a perfect blend of style and performance with our premium range.",
+    url: "https://www.Primedep.com",
+    siteName: "Primedep",
+    images: [
+      {
+        url: "https://www.primedep.com/og-image.jpg",
+        width: 1200,
+        height: 630,
+        alt: "Primedep online shop for gym wear & sports Accessories"
+      }
+    ],
+    locale: "en_GB",
+    type: "website"
+  }
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
-  return <LayoutWrapper workSans={workSans}>{children}</LayoutWrapper>;
+  return <LayoutWrapper workSans={neutron}>{children}</LayoutWrapper>;
 }

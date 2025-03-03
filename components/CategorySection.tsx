@@ -1,7 +1,8 @@
-// components/CategorySection.tsx
+"use client"
+
 import React from 'react';
 import Image from 'next/image';
-import Link from 'next/link';
+import { useRouter } from "next/navigation";
 
 interface Category {
   id:number
@@ -15,14 +16,18 @@ interface CategorySectionProps {
   categories: Category[];
 }
 
-
 const CategorySection: React.FC<CategorySectionProps> = ({categories}) => {
+    const router = useRouter();
     return (
         <section className="container mx-auto px-4 my-16">
             <h2 className="text-3xl font-bold mb-8 text-center">Shop By Category</h2>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
                 {categories.map((category) => (
-                   <Link key={category.slug} href={`/collections/${decodeURIComponent(category.slug)}`} className="relative group h-64 overflow-hidden rounded-lg shadow-md">
+                   <button
+                     key={category.id}
+                     onClick={() => router.push("/collections")}
+                     className="relative group h-64 overflow-hidden rounded-lg shadow-md"
+                   >
                         {category.imageUrl ? (
                           <Image
                                     src={category.imageUrl}
@@ -36,7 +41,7 @@ const CategorySection: React.FC<CategorySectionProps> = ({categories}) => {
                                  {category.title}
                             </h3>
                         </div>
-                    </Link>
+                    </button>
                 ))}
             </div>
         </section>

@@ -1,0 +1,12 @@
+@keyframes scroll-slow {
+  0% {
+    transform: translateX(100%);
+  }
+  100% {
+    transform: translateX(-100%);
+  }
+}
+
+.animate-scroll-slow {
+  animation: scroll-slow 30s linear infinite; /* Increased duration to 30s */
+}

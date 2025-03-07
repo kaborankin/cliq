@@ -55,7 +55,7 @@ export default function HeroSection() {
           Premium <br /> workout gear and <br /> gym accessories
         </h1>
         <p className="text-dark blue text-xl font-bold mb-8 max-w-lg">
-        Browse collections    </p>
+        Explore Bestsellers    </p>
         
         <motion.a
           href="/collections"

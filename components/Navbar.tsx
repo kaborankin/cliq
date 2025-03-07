@@ -2,7 +2,7 @@
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { FaSearch, FaHeart } from 'react-icons/fa';
+import { FaSearch, FaHeart, FaTimes } from 'react-icons/fa';
 import { signIn, signOut, useSession } from "next-auth/react";
 import ShoppingBag from "@/components/ShoppingBag";
 import { useCart } from "@/context/CartContext";
@@ -30,6 +30,10 @@ export const Navbar = () => {
 
   const toggleDropdown = () => {
     setIsDropdownOpen(!isDropdownOpen);
+  };
+
+  const toggleMenu = () => {
+    setIsMenuOpen(!isMenuOpen);
   };
 
   useEffect(() => {
@@ -60,8 +64,8 @@ export const Navbar = () => {
     <nav className={`bg-white dark:bg-gray-800 shadow-lg fixed top-11 left-0 w-full z-50`}>
       <div className="max-w-6xl mx-auto px-4">
         <div className="flex justify-between items-center py-4">
-          {/* Dropdown Menu */}
-          <div className="hidden md:block relative mr-5 dropdown"> {/* Added mr-2 to reduce space and dropdown class */}
+          {/* Dropdown Menu for desktop */}
+          <div className="hidden md:block relative mr-5 dropdown">
             <button
               onClick={toggleDropdown}
               className="text-gray-800 dark:text-white py-2 px-2 rounded focus:outline-none"
@@ -89,9 +93,24 @@ export const Navbar = () => {
             )}
           </div>
 
+          {/* Mobile Menu Button */}
+          <div className="block md:hidden">
+            <button onClick={toggleMenu} className="text-gray-800 dark:text-white focus:outline-none">
+              {isMenuOpen ? (
+                <FaTimes size={24} />
+              ) : (
+                <div className="flex flex-col space-y-1">
+                  <span className="block w-5 h-0.5 bg-gray-800 dark:bg-white"></span>
+                  <span className="block w-5 h-0.5 bg-gray-800 dark:bg-white"></span>
+                  <span className="block w-5 h-0.5 bg-gray-800 dark:bg-white"></span>
+                </div>
+              )}
+            </button>
+          </div>
+
           <Link href={isDashboard ? "/dashboard" : "/"} legacyBehavior>
             <a className="text-4xl font-extrabold text-black" style={{ fontFamily: 'monospace', fontWeight: 'bold', display: 'flex', alignItems: 'center' }}>
-              Primedup
+              Primedep
               <svg width="20" height="20" viewBox="0 0 20 20" fill="black" style={{ verticalAlign: 'middle', marginLeft: '2px', marginRight: '2px' }}>
                 <circle cx="3" cy="10" r="3" />
                 <rect x="6" y="9" width="8" height="2" />
@@ -101,7 +120,7 @@ export const Navbar = () => {
             </a>
           </Link>
 
-          {/* Search Bar and Shopping Bag on the Right */}
+          {/* Desktop Search Bar and Shopping Bag */}
           <div className="hidden md:flex space-x-6 items-center">
             <div className="relative">
               <input
@@ -116,53 +135,73 @@ export const Navbar = () => {
           </div>
         </div>
       </div>
+
+      {/* Mobile Menu */}
       {isMenuOpen && (
-        <div className="md:hidden">
-          <div className="flex flex-col space-y-4 px-4 pb-4">
-            {isDashboard ? (
-              <>
-                {session?.user ? (
-                  <>
-                   <span className="text-primary mx-2">{session.user?.name}</span>
-                    <button onClick={() => signOut()} className="text-primary hover:text-primary-dark mx-2">
-                      Logout
+        <div className="md:hidden bg-white dark:bg-gray-800 shadow-lg">
+          <div className="pt-2 pb-4 px-4">
+            {/* Search Bar for Mobile */}
+            <div className="relative mb-4">
+              <input
+                type="text"
+                placeholder="Search products..."
+                className="w-full p-2 border border-gray-300 rounded-md focus:outline-none focus:border-primary text-black pl-8"
+              />
+              <FaSearch className="absolute left-2 top-1/2 transform -translate-y-1/2 text-gray-500" />
+            </div>
+
+            {/* Menu links for mobile */}
+            <div className="flex flex-col space-y-2">
+              {isDashboard ? (
+                <>
+                  {session?.user ? (
+                    <>
+                      <span className="text-primary mx-2">{session.user?.name}</span>
+                      <button onClick={() => signOut()} className="text-primary hover:text-primary-dark mx-2">
+                        Logout
+                      </button>
+                      <Link href="/admin/edit-product-descriptions" legacyBehavior>
+                        <a className="text-primary mx-2">Edit Descriptions</a>
+                      </Link>
+                    </>
+                  ) : (
+                    <button onClick={() => signIn()} className="text-primary hover:text-primary-dark mx-2">
+                      Sign In
                     </button>
-                    <Link href="/admin/edit-product-descriptions">
-                      <a className="text-primary mx-2">Edit Descriptions</a>
+                  )}
+                </>
+              ) : (
+                <>
+                  {menuItems.map((item) => (
+                    <Link key={item.href} href={item.href} legacyBehavior>
+                      <a
+                        className={`block py-3 px-4 rounded-md ${
+                          pathname === item.href
+                            ? "bg-gray-100 dark:bg-gray-700 text-primary font-bold"
+                            : "text-gray-800 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700"
+                        }`}
+                        onClick={() => setIsMenuOpen(false)}
+                      >
+                        {item.label}
+                      </a>
                     </Link>
-                  </>
-                ) : (
-                  <button onClick={() => signIn()} className="text-primary hover:text-primary-dark mx-2">
-                    Sign In
-                  </button>
-                )}
-              </>
-            ) : (
-              <>
-                {menuItems.map((item) => (
-                  <Link key={item.href} href={item.href} legacyBehavior>
-                    <a
-                      className={`block py-3 px-6 border-b border-gray-200 dark:border-gray-700 transition-colors ${
-                        pathname === item.href
-                          ? "text-primary font-bold bg-gray-50 dark:bg-gray-800"
-                          : "text-gray-800 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-800"
-                      }`}
-                      onClick={() => setIsMenuOpen(false)}
-                    >
-                      {item.label}
-                    </a>
-                  </Link>
-                ))}
-                <FaSearch size={24} className="text-gray-800 dark:text-white" />
-                <Link href="/wishlist">
-                  <div className="flex items-center py-3 px-6 border-b border-gray-200 dark:border-gray-700">
-                    <FaHeart size={24} className="text-gray-800 dark:text-white" />
-                    <span className="ml-2">Wishlist</span>
-                  </div>
-                </Link>
+                  ))}
+                </>
+              )}
+            </div>
+            
+            {/* Wishlist and Cart Buttons */}
+            <div className="mt-4 flex items-center justify-between">
+              <Link href="/wishlist" className="flex items-center py-2 px-4 rounded-md hover:bg-gray-100 dark:hover:bg-gray-700">
+                <FaHeart size={20} className="text-gray-800 dark:text-white" />
+                <span className="ml-2 text-gray-800 dark:text-white">Wishlist</span>
+              </Link>
+              
+              <div className="flex items-center py-2 px-4 rounded-md hover:bg-gray-100 dark:hover:bg-gray-700">
                 <ShoppingBag totalItems={totalItems} className="text-gray-800 dark:text-white" />
-              </>
-            )}
+                <span className="ml-2 text-gray-800 dark:text-white">Cart ({totalItems})</span>
+              </div>
+            </div>
           </div>
         </div>
       )}

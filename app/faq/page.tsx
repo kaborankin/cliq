@@ -15,6 +15,10 @@ const faqs = [
     question: "What is your return policy?",
     answer: "We offer a 30-day return policy for unworn items in original packaging."
   },
+  {
+    question: "Do you accept payments from different countries?",
+    answer: "Yes, we accept international payments through all major credit cards, and other secure payment methods. Currency conversion is handled automatically at checkout."
+  }
   // Add more FAQs as needed
 ];
 

@@ -14,8 +14,9 @@ export default function ReturnsPage() {
         <section>
           <h2 className="text-2xl font-semibold mb-4">How to Return</h2>
           <ol className="list-decimal pl-6 space-y-2 text-gray-600">
-            <li>Log into your account and go to your orders</li>
-            <li>Select the item(s) you wish to return</li>
+            <li>Send an email to us at support@primedep.com</li>
+            <li>Attach the item(s) you wish to return</li>
+            <li>Leave a short description of the issues concerning the returned product</li>
             <li>Print your return label</li>
             <li>Pack your items securely</li>
             <li>Drop off at your nearest post office</li>

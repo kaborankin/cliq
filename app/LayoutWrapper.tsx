@@ -42,7 +42,7 @@ export function LayoutWrapper({ children, workSans }: LayoutWrapperProps) {
           <Script
             id="ga-init"
             strategy="afterInteractive"
-            src="https://www.googletagmanager.com/gtag/js?id=G-YOUR_MEASUREMENT_ID"
+            src="https://www.googletagmanager.com/gtag/js?id=G-WZKL2V9SL3"
           />
           <Script
             id="ga-setup"

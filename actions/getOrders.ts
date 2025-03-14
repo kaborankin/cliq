@@ -13,7 +13,8 @@ export async function getPrintfulOrderStatus(orderId: string): Promise<any> {
   const API_URL = 'https://api.printful.com';
 
   try {
-    const response = await withRetry(() =>
+    const response = await withRetry(
+      () =>
         fetchWithRevalidate(`${API_URL}/orders/${orderId}`, {
           method: 'GET',
           headers: {
@@ -21,7 +22,7 @@ export async function getPrintfulOrderStatus(orderId: string): Promise<any> {
             'Content-Type': 'application/json',
           },
         }),
-        `Failed to fetch Printful order status for order ${orderId}`
+      { maxRetries: 3, baseDelay: 300 }
     );
 
     if (!response.ok) {
@@ -42,7 +43,8 @@ export async function createPrintfulOrder(orderData: any): Promise<any> {
     const API_URL = 'https://api.printful.com';
 
     try {
-        const response = await withRetry(() =>
+        const response = await withRetry(
+            () =>
                 fetchWithRevalidate(`${API_URL}/orders`, {
                     method: 'POST',
                     headers: {
@@ -51,8 +53,8 @@ export async function createPrintfulOrder(orderData: any): Promise<any> {
                     },
                     body: JSON.stringify(orderData),
                 }),
-                'Failed to create Printful order'
-            );
+            { maxRetries: 3, baseDelay: 300 }
+        );
 
         if (!response.ok) {
           const errorText = await response.text()

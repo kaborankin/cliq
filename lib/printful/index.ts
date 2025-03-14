@@ -1,9 +1,11 @@
 // lib/printful/index.ts
-import { handleApiError, withRetry } from '../utils/apiUtils';
+import { handleApiError, withRetry } from '@/lib/utils/apiUtils';
 import { fetchWithRevalidate } from '@/lib/fetchWithRevalidate';
+// Remove the unused import
+// import { PrintfulApiError } from '@/types/Product';
 
-const API_KEY = process.env.NEXT_PUBLIC_PRINTFUL_API_KEY;
-const API_URL = 'https://api.printful.com';
+const PRINTFUL_API_KEY = process.env.PRINTFUL_API_KEY;
+const PRINTFUL_API_URL = 'https://api.printful.com';
 
 export interface PrintfulOrder {
     id: number;
@@ -30,15 +32,37 @@ export interface PrintfulWebhookPayload {
     }
 }
 
+// Define a type for order data
+export interface PrintfulOrderData {
+    external_id?: string;
+    shipping?: string;
+    recipient?: {
+        name?: string;
+        address1?: string;
+        city?: string;
+        state_code?: string;
+        country_code?: string;
+        zip?: string;
+    };
+    items: Array<{
+        variant_id: number;
+        quantity: number;
+        retail_price?: string;
+    }>;
+    [key: string]: unknown; // Changed from 'any' to 'unknown' for better type safety
+}
+
+const getHeaders = () => ({
+  Authorization: `Bearer ${PRINTFUL_API_KEY}`,
+  "Content-Type": "application/json",
+});
+
 export const fetchPrintfulOrder = async (orderId: string): Promise<PrintfulOrder | null> => {
     try {
-          const res = await withRetry(() => fetchWithRevalidate(`${API_URL}/orders/${orderId}`, {
+          const res = await withRetry(() => fetchWithRevalidate(`${PRINTFUL_API_URL}/orders/${orderId}`, {
               method: "GET",
-              headers: {
-                  Authorization: `Bearer ${API_KEY}`,
-                  "Content-Type": "application/json",
-              },
-          }), `Failed to fetch Printful order with ID: ${orderId}`);
+              headers: getHeaders(),
+          }), { maxRetries: 3, baseDelay: 300 });
            if (!res.ok) {
              const errorData = await res.json().catch(() => ({}));
             throw new Error(`Failed to fetch data: ${errorData.message || res.statusText}`);
@@ -56,7 +80,7 @@ export const fetchPrintfulOrder = async (orderId: string): Promise<PrintfulOrder
 };
 
 export const handlePrintfulOrderWebhook = async (payload: PrintfulWebhookPayload): Promise<{ success: boolean; message: string }> => {
-    console.log('Printful Webhook Payload:', JSON.stringify(payload, null, 2));
+    console.log('Printful Webhook Payload:', JSON.stringify(payload, null, 2)); // Fixed: Added closing parenthesis and indentation parameter
     try {
         if (!payload.type || !payload.data) {
             throw new Error('Invalid printful webhook payload');
@@ -125,3 +149,5 @@ export const handlePrintfulOrderWebhook = async (payload: PrintfulWebhookPayload
         };
     }
 };
+
+// ...rest of the existing functions...

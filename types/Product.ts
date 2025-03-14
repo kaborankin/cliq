@@ -14,6 +14,15 @@ export type SyncVariantOption = {
 }
 
 export interface SyncVariant {
+  variant_id: number;
+  external_id: string;
+  retail_price: string;
+  currency: string;
+  size: string;
+  // Add other properties as needed
+}
+
+export interface SyncVariant {
   id: number;
   external_id: string;
   sync_product_id: number;
@@ -106,10 +115,8 @@ export interface Product {
   variants: number;
   synced: number;
   thumbnail: string;
-  sync_product_id?: string;
-  customDescription?: string;
   is_ignored: boolean;
-  sync_product: {
+  sync_product?: {
     id: number;
     external_id: string;
     name: string;
@@ -120,31 +127,41 @@ export interface Product {
   sync_variants: SyncVariant[];
   quantity: number;
   size: string;
-  variant_id?: number;
+  variant_id: number;
   external_variant_id: string;
   price: string;
   isInStock: boolean;
-  printful_id?: string;
-  categorySlug?: string; // Add this line
-  printful_category?: PrintfulCategory; // Make sure this is optional
-  mockups?: string[]
+  printful_id: string;
+  categorySlug: string;
+  printful_category: {
+    id: number;
+    title: string;
+    parent_id: number;
+    image_url: string;
+    slug: string;
+  };
+  customDescription?: string | null;
+  // Add Shopify-specific properties here, if needed
+  shopifyHandle?: string;
+  featuredImage?: {
+    url: string;
+  };
 }
 
 // Cart Types
 export interface CartItem {
   id: number;
+  external_id?: string;
   name: string;
-  productName?: string;
-  sync_product?: {
-    name: string;
-  };
-  thumbnail: string;
-  quantity: number;
-  size: string;
   variant_id: number;
-  external_variant_id: string;
   price: string;
+  quantity: number;
+  thumbnail?: string;
   description?: string;
+  productName?: string;
+  size?: string;
+  productId?: string;
+  isShopify?: boolean; // Add the missing property
 }
 
 export interface CartState {

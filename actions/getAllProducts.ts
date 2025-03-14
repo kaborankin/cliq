@@ -6,6 +6,8 @@ import { fetchWithRevalidate } from '@/lib/fetchWithRevalidate';
 import { handleApiError, withRetry } from '@/lib/utils/apiUtils';
 import CustomDescription from "@/models/customDescription";
 import dbConnect from "@/lib/dbConnect";
+import getProducts from './getProducts'; // Import Printful products
+import { getShopifyProducts } from './getShopifyProducts'; // Import Shopify products
 
 interface PrintfulApiProduct {
     id: number;
@@ -125,43 +127,34 @@ async function transformPrintfulProducts(rawProducts: PrintfulApiProduct[]): Pro
   );
 }
 
-
-
 export async function getAllProducts(): Promise<Product[]> {
     await dbConnect();
     try {
-        console.log('Starting getProducts function');
-         const API_KEY = process.env.PRINTFUL_API_KEY;
-         const API_URL = 'https://api.printful.com';
-         const productsRes = await fetchWithRevalidate(`${API_URL}/store/products`, {
-              method: "GET",
-               headers: {
-                    Authorization: `Bearer ${API_KEY}`,
-                     "Content-Type": "application/json",
-                 }
-          });
+        console.log('Starting getAllProducts function');
 
-         const productData = await productsRes.json() as { result: PrintfulApiProduct[] };
+        // Fetch Printful products
+        const printfulProducts = await transformPrintfulProducts(await getProducts());
+        console.log(`Fetched ${printfulProducts.length} Printful products`);
 
-          const rawPrintfulProducts = productData.result
-        console.log(`Fetched ${rawPrintfulProducts.length} Printful products`);
-         if (!rawPrintfulProducts.length) {
-             throw new Error('No products fetched from Printful');
-         }
+        // Fetch Shopify products
+        const shopifyProducts = await getShopifyProducts();
+        console.log(`Fetched ${shopifyProducts.length} Shopify products`);
 
-          const printfulProducts = await transformPrintfulProducts(rawPrintfulProducts);
+        // Combine Printful and Shopify products
+        const allProducts = [...printfulProducts, ...shopifyProducts];
+        console.log(`Combined total products: ${allProducts.length}`);
+
         const customDescriptions = await CustomDescription.find().lean();
         const descriptionsMap = new Map(
             customDescriptions.map((desc: any) => [desc.product_id, desc.custom_description])
         );
 
-
-        const finalProducts = printfulProducts.map(product => {
-         //   const category = categoryMap.get(product.id)
-            return{
-            ...product,
-            customDescription: descriptionsMap.get(String(product.id)) || "",
-        }});
+        const finalProducts = allProducts.map(product => {
+            return {
+                ...product,
+                customDescription: descriptionsMap.get(String(product.id)) || "",
+            };
+        });
 
         console.log(`Enriched ${finalProducts.length} products with custom descriptions`);
         return finalProducts;

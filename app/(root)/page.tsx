@@ -28,17 +28,23 @@ export default async function Home() {
           </div>
         </section>
 
-        {/* USP Section */}
-        <section className="bg-black text-white py-12">
-          <div className="container mx-auto px-4 grid grid-cols-1 md:grid-cols-3 gap-8">
+        {/* Enhanced USP Section */}
+        <section className="bg-primary text-white py-16">
+          <div className="container mx-auto px-4 grid grid-cols-1 md:grid-cols-3 gap-8 text-center">
             {[
-              { title: 'Free Shipping', desc: 'On orders over £50' },
-              { title: 'Secure Payment', desc: '100% secure checkout' },
-              { title: 'Easy Returns', desc: '30-day return policy' },
+              { title: 'Free Shipping', desc: 'On orders over £50', icon: 'truck' },
+              { title: 'Secure Payment', desc: '100% secure checkout', icon: 'lock' },
+              { title: 'Easy Returns', desc: '30-day return policy', icon: 'rotate-left' },
             ].map((usp, i) => (
-              <div key={i} className="text-center">
+              <div key={i} className="p-6 rounded-lg shadow-md hover:shadow-xl transition-shadow duration-300">
+                {/* Icon Placeholder - Replace with actual icon components */}
+                <div className="text-4xl mb-4 text-white opacity-75"> {/* Changed color to white */}
+                  {usp.icon === 'truck' && '🚚'}
+                  {usp.icon === 'lock' && '🔒'}
+                  {usp.icon === 'rotate-left' && '🔄'}
+                </div>
                 <h3 className="text-xl font-bold mb-2">{usp.title}</h3>
-                <p className="text-gray-300">{usp.desc}</p>
+                <p className="text-gray-100">{usp.desc}</p>
               </div>
             ))}
           </div>
@@ -54,59 +60,50 @@ export default async function Home() {
           </div>
         </section>
 
-        {/* Add Trustpilot widget section on homepage */}
-        {/* Remove the following review section:
-        // <div className="container mx-auto px-4 my-8">
-        //   <ReviewSection />
-        // </div>
-        */}
-
-        {/* Top Picks */}
-
-        {/* Newsletter Popup */}
-        <NewsletterPopup />
-         {/* Add newsletter signup and contact section: */}
-         <section className="container mx-auto px-4 my-16">
-    <div className="bg-gray-100 rounded-lg shadow-xl overflow-hidden">
-        <div className="md:flex">
-            <div className="md:w-1/2 p-8">
+        {/* Newsletter and Contact section */}
+        <section className="container mx-auto px-4 my-16">
+          <div className="bg-gray-100 rounded-lg shadow-xl overflow-hidden">
+            <div className="md:flex">
+              <div className="md:w-1/2 p-8">
                 <h2 className="text-3xl font-bold text-gray-800 mb-4">
-                    Stay Connected
+                  Stay Connected
                 </h2>
                 <p className="text-gray-700 mb-6">
-                    Subscribe to our newsletter for exclusive deals and the
-                    latest updates.
+                  Subscribe to our newsletter for exclusive deals and the
+                  latest updates.
                 </p>
                 <form className="flex flex-col sm:flex-row">
-                    <input
-                        type="email"
-                        placeholder="Enter your email"
-                        className="p-3 rounded-l-md focus:outline-none text-gray-700 flex-grow"
-                    />
-                    <button
-                        type="submit"
-                        className="bg-primary text-white p-3 rounded-r-md hover:bg-primary-dark focus:outline-none"
-                    >
-                        Subscribe
-                    </button>
+                  <input
+                    type="email"
+                    placeholder="Enter your email"
+                    className="p-3 rounded-l-md focus:outline-none text-gray-700 flex-grow"
+                  />
+                  <button
+                    type="submit"
+                    className="bg-primary text-white p-3 rounded-r-md hover:bg-primary-dark focus:outline-none"
+                  >
+                    Subscribe
+                  </button>
                 </form>
-            </div>
-            <div className="md:w-1/2 p-8 bg-primary text-white">
+              </div>
+              <div className="md:w-1/2 p-8 bg-primary text-white">
                 <h2 className="text-3xl font-bold mb-4">Contact Us</h2>
                 <p className="mb-6">
-                    We&apos;re here to help! Reach out with any questions or
-                    feedback.
+                  We&apos;re here to help! Reach out with any questions or
+                  feedback.
                 </p>
                 <a
-                    href="/about"
-                    className="inline-block bg-white text-primary font-semibold py-3 px-6 rounded-md hover:bg-gray-100 transition-colors duration-300"
+                  href="/about"
+                  className="inline-block bg-white text-primary font-semibold py-3 px-6 rounded-md hover:bg-gray-100 transition-colors duration-300"
                 >
-                    Contact Us
+                  Contact Us
                 </a>
+              </div>
             </div>
-        </div>
-    </div>
-</section>
+          </div>
+        </section>
+        
+        <NewsletterPopup />
       </main>
     </>
   );

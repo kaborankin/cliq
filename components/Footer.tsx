@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { FaFacebook, FaInstagram, FaTiktok } from 'react-icons/fa';
+import { FaCcVisa, FaCcMastercard, FaCcAmex, FaCcDiscover } from 'react-icons/fa'; // Import credit card icons
 
 const Footer = () => {
     const currentYear = new Date().getFullYear();
@@ -25,6 +26,20 @@ const Footer = () => {
                         </ul>
                     </div>
                 </div>
+                
+                {/* Payment Security Section */}
+                <div className="flex flex-col items-center mt-4">
+                    <p className="text-gray-600 dark:text-gray-300 text-sm font-semibold mb-2">
+                        Secured payments by Stripe
+                    </p>
+                    <div className="flex space-x-2">
+                        <FaCcVisa size={30} className="text-blue-500" />
+                        <FaCcMastercard size={30} className="text-orange-500" />
+                        <FaCcAmex size={30} className="text-blue-700" />
+                        <FaCcDiscover size={30} className="text-purple-500" />
+                    </div>
+                </div>
+
                 <div className="flex flex-col items-center mt-2 space-y-2">
                     <div className="flex space-x-6">
                         <Link href="/privacy" className="text-black dark:text-gray-300 hover:text-primary text-sm font-semibold">

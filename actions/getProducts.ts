@@ -42,7 +42,7 @@ async function fetchPrintfulProducts(offset = 0, limit = 20) {
         Authorization: `Bearer ${API_KEY}`,
         "Content-Type": "application/json",
       }
-    }), `Failed to fetch printful products with offset=${offset}`);
+    }), { maxRetries: 3, baseDelay: 300 }); // Fixed: Pass options object instead of string
 
     if (!res.ok) {
       let errorData: PrintfulApiError = {}

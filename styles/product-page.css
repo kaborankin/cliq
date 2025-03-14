@@ -1,0 +1,139 @@
+.prose {
+  max-width: 100%;
+  color: #374151;
+}
+
+.prose p {
+  margin-bottom: 1rem;
+  line-height: 1.6;
+}
+
+@media (max-width: 768px) {
+  .product-info-tabs {
+    margin-top: 2rem;
+  }
+  
+  .size-selector {
+    grid-template-columns: repeat(auto-fill, minmax(60px, 1fr));
+  }
+
+  .container {
+    padding-left: 1rem;
+    padding-right: 1rem;
+  }
+
+  .prose {
+    font-size: 0.9375rem;
+  }
+
+  /* Improve touch targets on mobile */
+  button, 
+  input,
+  .size-selector button {
+    min-height: 40px; /* Reduced height */
+    padding: 0.5rem; /* Reduced padding */
+  }
+}
+
+.tab-content {
+  padding: 1rem;
+  background-color: #f9fafb;
+  border-radius: 0.5rem;
+  margin-top: 1rem;
+}
+
+.wishlist-button {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+  background-color: white;
+  border-radius: 50%;
+  padding: 0.5rem;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.image-container {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  background-color: #f3f4f6;
+}
+
+.image-container img {
+  transition: opacity 0.3s ease;
+}
+
+.image-container.loading {
+  animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+@keyframes pulse {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.5;
+  }
+}
+
+/* Product Image */
+.product-image-container {
+  position: relative;
+  background: linear-gradient(to bottom right, #f8fafc, #f1f5f9);
+  border-radius: 0.5rem;
+  overflow: hidden;
+  transition: transform 0.3s ease;
+}
+
+.product-image-container:hover {
+  transform: scale(1.02);
+}
+
+/* Variant Selector */
+.variant-button {
+  position: relative;
+  overflow: hidden;
+}
+
+.variant-button::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: currentColor;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.variant-button:hover::after {
+  opacity: 0.1;
+}
+
+/* Quantity Input Styles */
+.quantity-input {
+  appearance: none;
+  -moz-appearance: textfield;
+}
+
+.quantity-input::-webkit-outer-spin-button,
+.quantity-input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+/* Add to Cart Animation */
+@keyframes addToCart {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.05); }
+  100% { transform: scale(1); }
+}
+
+.add-to-cart-button {
+  animation: addToCart 0.3s ease-out;
+}
+
+/* Trustpilot Widget Container */
+.reviews-container {
+  background: linear-gradient(to right, #f8fafc, #ffffff);
+  border-radius: 0.5rem;
+  box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+}

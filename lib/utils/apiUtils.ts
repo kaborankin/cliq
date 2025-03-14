@@ -77,31 +77,52 @@ export class ApiError extends Error {
   }
 }
 
-export function handleApiError(error: unknown, context: string) {
-  console.error(`[${context}]`, error);
-  if (error instanceof Error) {
-    return { error: error.message };
-  }
-  return { error: 'An unknown error occurred' };
+/**
+ * Handles API errors consistently across the application
+ */
+export function handleApiError(error: unknown, message: string = 'An error occurred') {
+  // Log the error
+  console.error(message, error);
+  
+  // Return a proper NextResponse with error details
+  return NextResponse.json(
+    { 
+      error: typeof error === 'object' && error !== null && 'message' in error 
+        ? (error as Error).message 
+        : message 
+    },
+    { status: 500 }
+  );
 }
 
-export async function withRetry<T>(fn: () => Promise<T>, errorMessage: string, retries = 3): Promise<T> {
-  for (let attempt = 0; attempt < retries; attempt++) {
+/**
+ * Retry a function with exponential backoff
+ */
+export async function withRetry<T>(
+  fn: () => Promise<T>,
+  options = { maxRetries: 3, baseDelay: 300 }
+): Promise<T> {
+  let lastError: unknown;
+  
+  for (let attempt = 0; attempt < options.maxRetries; attempt++) {
     try {
       return await fn();
     } catch (error) {
-      console.error(`${errorMessage} (attempt ${attempt + 1}):`, error);
-      if (attempt === retries - 1) {
-        throw error;
+      lastError = error;
+      // Skip delay on the last attempt
+      if (attempt < options.maxRetries - 1) {
+        const delay = options.baseDelay * Math.pow(2, attempt);
+        await new Promise(resolve => setTimeout(resolve, delay));
       }
     }
   }
-  throw new Error(`${errorMessage} - failed after ${retries} attempts`);
+  
+  throw lastError;
 }
 
 export async function fetchWithRateLimit(url: string, options: RequestInit = {}, retries = 3) {
   await printfulRateLimiter.removeTokens(1);
-  return withRetry(() => fetchWithRevalidate(url, options), `Failed to fetch ${url}`, retries);
+  return withRetry(() => fetchWithRevalidate(url, options), { maxRetries: retries, baseDelay: 300 });
 }
 
 // Fetch utilities

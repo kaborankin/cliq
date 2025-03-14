@@ -1,35 +1,42 @@
-'use client';
+"use client";
+import React, { Component, ErrorInfo } from "react";
 
-import { Component, ErrorInfo, ReactNode } from 'react';
-
-interface Props {
-  children: ReactNode;
+interface ErrorBoundaryProps {
+  children: React.ReactNode;
 }
 
-interface State {
+interface ErrorBoundaryState {
   hasError: boolean;
-  error?: Error;
+  error: Error | null;
 }
 
-export class ErrorBoundary extends Component<Props, State> {
-  public state: State = {
-    hasError: false
-  };
+export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
+  constructor(props: ErrorBoundaryProps) {
+    super(props);
+    this.state = { hasError: false, error: null };
+  }
 
-  public static getDerivedStateFromError(error: Error): State {
+  static getDerivedStateFromError(error: Error): ErrorBoundaryState {
     return { hasError: true, error };
   }
 
-  public componentDidCatch(error: Error, errorInfo: ErrorInfo) {
-    console.error('Error caught:', error, errorInfo);
+  componentDidCatch(error: Error, errorInfo: ErrorInfo): void {
+    // You can log the error to an error reporting service here
+    console.error("Error caught:", error, errorInfo);
   }
 
-  public render() {
+  render(): React.ReactNode {
     if (this.state.hasError) {
       return (
-        <div className="p-4 bg-red-50 border border-red-200 rounded-lg">
-          <h2 className="text-red-800 font-semibold">Something went wrong</h2>
-          <p className="text-red-600 text-sm">{this.state.error?.message}</p>
+        <div className="error-container p-8 my-8 border border-red-300 bg-red-50 rounded-md">
+          <h2 className="text-xl text-red-600 font-semibold mb-4">Something went wrong</h2>
+          <p className="text-gray-700 mb-4">The application encountered an error. Please try refreshing the page.</p>
+          <button
+            className="px-4 py-2 bg-blue-600 text-white rounded-md"
+            onClick={() => window.location.reload()}
+          >
+            Refresh Page
+          </button>
         </div>
       );
     }

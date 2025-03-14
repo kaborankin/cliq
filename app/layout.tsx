@@ -2,6 +2,8 @@ import localFont from "next/font/local";
 import "./globals.css";
 import { Metadata } from 'next';
 import { LayoutWrapper } from './LayoutWrapper';
+import { CommerceProvider } from '@/providers/CommerceProvider';
+import { Toaster } from "@/components/ui/toaster";
 
 const neutron = localFont({
   src: [
@@ -45,5 +47,15 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
-  return <LayoutWrapper workSans={neutron}>{children}</LayoutWrapper>;
+  return (
+    <CommerceProvider
+      storefrontAccessToken={process.env.NEXT_PUBLIC_SHOPIFY_STOREFRONT_ACCESS_TOKEN || ''}
+      domain={process.env.NEXT_PUBLIC_SHOPIFY_STORE_DOMAIN || ''}
+    >
+      <LayoutWrapper workSans={neutron}>
+        {children}
+        <Toaster />
+      </LayoutWrapper>
+    </CommerceProvider>
+  );
 }

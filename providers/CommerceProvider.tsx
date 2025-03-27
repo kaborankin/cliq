@@ -1,6 +1,7 @@
 'use client';
 
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import Client from 'shopify-buy';
 
 interface CommerceContextType {
   client: any;
@@ -9,15 +10,22 @@ interface CommerceContextType {
   storefrontAccessToken: string;
 }
 
-const CommerceContext = createContext<CommerceContextType | undefined>(undefined);
 
-export interface CommerceProviderProps {
-  children: React.ReactNode;
-  storefrontAccessToken: string;
-  domain: string;
+interface CommerceProviderProps {
+    children: ReactNode;
+    storefrontAccessToken: string;
+    domain: string;
 }
 
-export function CommerceProvider({ children, storefrontAccessToken, domain }: CommerceProviderProps) {
+// First, Define the CommerceContext
+const CommerceContext = createContext<CommerceContextType | undefined>(undefined);
+
+// Exporting as default to match the import in layout.tsx
+export default function CommerceProvider({
+  children,
+  storefrontAccessToken,
+  domain
+}: CommerceProviderProps) {
   if (!domain || !storefrontAccessToken) {
     console.warn('Commerce configuration is incomplete. Please check your environment variables.');
   }
@@ -46,15 +54,15 @@ export function CommerceProvider({ children, storefrontAccessToken, domain }: Co
     if (!cart) {
       initCart();
     }
-  }, [cart]);
+  }, [cart, client.checkout]);
 
   return (
     <CommerceContext.Provider
       value={{
-        client,
-        cart,
-        domain,
-        storefrontAccessToken,
+      client,
+      cart,
+      domain,
+      storefrontAccessToken,
       }}
     >
       {children}
@@ -64,7 +72,7 @@ export function CommerceProvider({ children, storefrontAccessToken, domain }: Co
 
 export function useCommerce() {
   const context = useContext(CommerceContext);
-  if (context === undefined) {
+  if (!context) {
     throw new Error('useCommerce must be used within a CommerceProvider');
   }
   return context;

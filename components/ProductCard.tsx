@@ -15,55 +15,11 @@ interface ProductCardProps {
 
 const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
   const { addToCart } = useCart();
-  const { updateInventory, isLoading } = useShopifyOrders();
+  const { updateInventory } = useShopifyOrders();
   const { toast } = useToast();
   const price = product.sync_variants?.[0]?.retail_price || product.price || '0';
   const currency = product.sync_variants?.[0]?.currency || 'GBP';
   const imageUrl = product.sync_product?.thumbnail_url || product.thumbnail;
-
-  const handleAddToCart = async (e: React.MouseEvent) => {
-    e.preventDefault();
-    
-    try {
-      // First, check inventory
-      await updateInventory([
-        {
-          variantId: String(product.variant_id),
-          quantity: -1 // Check one item
-        }
-      ]);
-
-      const priceInPounds = parseFloat(price);
-      const item = {
-        ...product,
-        variant_id: product.variant_id ?? 0,
-        price: priceInPounds.toFixed(2),
-      };
-
-      addToCart(item);
-      
-      // Show success toast
-      toast({
-        title: "Added to cart",
-        description: `${product.name} has been added to your cart.`,
-      });
-
-      // Track event
-      window.dataLayer?.push({
-        event: 'addToCart',
-        productName: product.name,
-        productId: product.id,
-        productPrice: price,
-      });
-    } catch {
-      // Show error toast
-      toast({
-        title: "Error",
-        description: "Could not add item to cart",
-        variant: "destructive",
-      });
-    }
-  };
 
   if (!product) {
     return <div className="rounded-lg bg-gray-100 p-4">Product not found</div>;
@@ -93,20 +49,52 @@ const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
           <b>{product.name}</b>
           <p className="text-current">£{parseFloat(price).toFixed(2)} {currency}</p>
           <button
-            onClick={handleAddToCart}
-            disabled={isLoading}
-            className={`bg-primary text-white px-4 py-2 mt-2 rounded-md 
-              ${isLoading ? 'opacity-50 cursor-not-allowed' : 'hover:bg-primary-dark'}
-            `}
+            onClick={async (e) => {   // Add async here
+              e.preventDefault();
+
+              try {
+                // First, check inventory
+                await updateInventory([
+                  {
+                    variantId: String(product.variant_id),
+                    quantity: -1 // Check one item
+                  }
+                ]);
+
+                const priceInPounds = parseFloat(price);
+                const item = {
+                  ...product,
+                  variant_id: product.variant_id ?? 0,
+                  price: priceInPounds.toFixed(2),
+                };
+
+                addToCart(item);
+
+                // Show success toast
+                toast({
+                  title: "Added to cart",
+                  description: `${product.name} has been added to your cart.`,
+                });
+
+                // Track event
+                window.dataLayer?.push({
+                  event: 'addToCart',
+                  productName: product.sync_product?.name || product.name,
+                  productId: product.id,
+                  productPrice: price,
+                });
+              } catch {
+                // Show error toast
+                toast({
+                  title: "Error",
+                  description: "Could not add item to cart",
+                  variant: "destructive",
+                });
+              }
+            }}
+            className="bg-primary text-white px-4 py-2 mt-2 rounded-md"
           >
-            {isLoading ? (
-              <span className="flex items-center">
-                <span className="animate-spin mr-2">⌛</span>
-                Adding...
-              </span>
-            ) : (
-              'Add to Cart'
-            )}
+            Add to Cart
           </button>
         </CardFooter>
       </Card>

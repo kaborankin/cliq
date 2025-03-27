@@ -1,5 +1,6 @@
 import { Product } from '@/types/Product';
 import { WishlistItem } from '@/types/WishlistItem';
+import { getProductById } from '@/actions/getAllProducts'; // Import the server action
 
 // Cache for products to reduce API calls
 const productCache: Record<string, Product> = {};
@@ -11,14 +12,13 @@ export async function getProductDetails(id: string): Promise<WishlistItem> {
   try {
     // Check if product is in cache first
     if (!productCache[id]) {
-      // Fetch product from your API
-      const response = await fetch(`/api/products/${id}`);
+      // Use the server action instead of direct fetch
+      const product = await getProductById(id);
       
-      if (!response.ok) {
+      if (!product) {
         throw new Error(`Failed to fetch product with ID: ${id}`);
       }
       
-      const product = await response.json();
       productCache[id] = product;
     }
     
@@ -27,11 +27,11 @@ export async function getProductDetails(id: string): Promise<WishlistItem> {
     // Transform product to WishlistItem format
     return {
       id: String(product.id),
-      name: product.sync_product?.name || `Product ${id}`,
+      name: product.name || `Product ${id}`,
       price: product.sync_variants?.[0]?.retail_price 
         ? `£${parseFloat(product.sync_variants[0].retail_price).toFixed(2)}` 
         : 'Price unavailable',
-      image: product.sync_product?.thumbnail_url || '/placeholder.jpg',
+      image: product.thumbnail || '/placeholder.jpg',
       productData: product
     };
   } catch (error) {

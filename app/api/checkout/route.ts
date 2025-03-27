@@ -30,23 +30,23 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Validate that an email is provided
-    if (!email) {
-      return NextResponse.json({ error: "Email is required" }, { status: 400 });
-    }
+    // Comment out or remove these email validations
+    // if (!email) {
+    //   return NextResponse.json({ error: "Email is required" }, { status: 400 });
+    // }
 
-    // Validate email format using regex
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(email)) {
-      return NextResponse.json({ error: "Invalid email format" }, { status: 400 });
-    }
+    // const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    // if (!emailRegex.test(email)) {
+    //   return NextResponse.json({ error: "Invalid email format" }, { status: 400 });
+    // }
+
 
     // Determine the correct provider based on the items
     const provider = determineProvider(items);
     
     // Create order in database but don't need to capture the return value
     await Order.create({
-      email: email,
+      email: email || 'checkout@example.com', // Provide a default if email is not provided
       items: items.map(item => ({
         product_id: item.id,
         variant_id: item.variant_id,
@@ -106,12 +106,27 @@ export async function POST(req: NextRequest) {
       };
     });
 
+     // Calculate total order amount in pence
+     const totalAmount = line_items.reduce((sum, item) => {
+      return sum + (item.price_data.unit_amount * item.quantity);
+    }, 0);
+
+    // Convert to pounds for comparison with Clearpay limits
+    const totalAmountPounds = totalAmount / 100;
+    
+    // Define payment methods based on order amount
+    // Clearpay is only available for orders between £4 and £1,000
+    const paymentMethods = ['card'];
+    if (totalAmountPounds >= 4 && totalAmountPounds <= 1000) {
+      paymentMethods.push('afterpay_clearpay');
+    }
+
     const session = await stripe.checkout.sessions.create({
       line_items,
       mode: "payment",
       success_url: `${origin}/checkout/success?session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${origin}/checkout/cancel`,
-      customer_email: email,
+      ...(email && email !== 'guest@example.com' ? { customer_email: email } : {}),
       metadata: {
         orderId: `order-${Date.now()}`,
       },

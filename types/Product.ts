@@ -154,6 +154,7 @@ export interface CartItem {
   external_id?: string;
   name: string;
   variant_id: number;
+  external_variant_id?: string; // Add this property
   price: string;
   quantity: number;
   thumbnail?: string;

@@ -59,7 +59,7 @@ const ShoppingBag: React.FC<ShoppingBagProps> = ({ className, totalItems}) => {
             description: `${item.name} - Size: ${item.size || 'One size'}`,
             thumbnail: item.thumbnail
           })),
-          email: "guest@example.com"
+         
         }),
       });
   

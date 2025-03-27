@@ -7,6 +7,8 @@ import { CartProvider } from "@/context/CartContext";
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { SessionProvider } from "next-auth/react";
 import {CategoryProvider} from "@/context/CategoryContext"; // Import CategoryProvider
+import { ThemeProvider } from "next-themes";
+
 
 
 export interface ProvidersProps {
@@ -24,7 +26,9 @@ export function Providers({ children, themeProps }: ProvidersProps) {
              <NextThemesProvider {...themeProps}>
              <CategoryProvider>  {/* Wrap your application with CategoryProvider */}
                 <CartProvider>
-                    {children}
+                    <ThemeProvider {...themeProps}>
+                      {children}
+                    </ThemeProvider>
                 </CartProvider>
                 </CategoryProvider>
                </NextThemesProvider>

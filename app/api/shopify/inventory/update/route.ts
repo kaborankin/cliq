@@ -1,54 +1,78 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 
-const SHOPIFY_ACCESS_TOKEN = process.env.SHOPIFY_ADMIN_ACCESS_TOKEN;
-const SHOPIFY_STORE_DOMAIN = process.env.NEXT_PUBLIC_SHOPIFY_STORE_DOMAIN;
+export async function POST(req: NextRequest) {
+  const { locations, inventory_item_id } = await req.json();
+  const accessToken = process.env.SHOPIFY_ADMIN_API_ACCESS_TOKEN;
+  const shopDomain = process.env.NEXT_PUBLIC_SHOPIFY_STORE_DOMAIN;
 
-// Define interface for inventory updates
-interface InventoryUpdate {
-  variantId: string;
-  quantity: number;
-}
+  if (!accessToken || !shopDomain) {
+    console.error('Shopify access token or domain not configured.');
+    return NextResponse.json({ error: 'Shopify configuration missing' }, { status: 500 });
+  }
 
-export async function POST(req: Request) {
-  try {
-    const { updates } = await req.json() as { updates: InventoryUpdate[] };
+  const graphqlEndpoint = `https://${shopDomain}/admin/api/2024-04/graphql.json`;
 
-    const mutations = updates.map(({ variantId, quantity }: InventoryUpdate) => `
-      inventoryAdjustQuantity(input: {
-        inventoryLevelId: "${variantId}"
-        availableDelta: ${quantity}
-      }) {
-        inventoryLevel {
+  const graphqlQuery = `
+    mutation inventoryBulkAdjustQuantityAtLocation($inventoryAdjustments: [InventoryAdjustQuantityAtLocationInput!]!) {
+      inventoryBulkAdjustQuantityAtLocation(inventoryAdjustments: $inventoryAdjustments) {
+        inventoryLevels {
           available
+          item {
+            id
+          }
+          location {
+            name
+          }
+        }
+        userErrors {
+          field
+          message
         }
       }
-    `);
+    }
+  `;
 
-    const response = await fetch(`https://${SHOPIFY_STORE_DOMAIN}/admin/api/2024-01/graphql.json`, {
+  const variables = {
+    inventoryAdjustments: locations.map((location: { location_id: string; quantity: number }) => ({
+      locationId: location.location_id,
+      inventoryItemId: inventory_item_id,
+      availableDelta: location.quantity,
+    })),
+  };
+
+  try {
+    const response = await fetch(graphqlEndpoint, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'X-Shopify-Access-Token': SHOPIFY_ACCESS_TOKEN || '',
+        'X-Shopify-Access-Token': accessToken,
       },
       body: JSON.stringify({
-        query: `mutation {
-          ${mutations.join('\n')}
-        }`,
+        query: graphqlQuery,
+        variables,
       }),
     });
 
     if (!response.ok) {
-      throw new Error('Failed to update Shopify inventory');
+      const errorText = await response.text();
+      console.error('Failed to update Shopify inventory:', response.status, response.statusText, errorText);
+      return NextResponse.json({ error: `Failed to update Shopify inventory: ${response.status} ${response.statusText} - ${errorText}` }, { status: 500 });
     }
 
     const data = await response.json();
-    return NextResponse.json(data);
-  } catch (error) {
-    console.error('Error updating inventory:', error);
-    // Ensure we return a proper Response object
-    return NextResponse.json(
-      { error: error instanceof Error ? error.message : 'An unknown error occurred' },
-      { status: 500 }
-    );
+
+    if (data.errors) {
+      console.error('GraphQL Errors:', data.errors);
+      return NextResponse.json({ error: `GraphQL Errors: ${JSON.stringify(data.errors)}` }, { status: 400 });
+    }
+
+    return NextResponse.json({ message: 'Inventory updated successfully', data });
+  } catch (error: unknown) {
+    console.error('Error updating Shopify inventory:', error);
+    let errorMessage = "An unknown error occurred";
+    if (error instanceof Error) {
+        errorMessage = error.message;
+    }
+    return NextResponse.json({ error: `Error updating Shopify inventory: ${errorMessage}` }, { status: 500 });
   }
 }

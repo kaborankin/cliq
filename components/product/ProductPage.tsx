@@ -102,7 +102,7 @@ const ProductPage: React.FC<ProductPageProps> = ({ product }) => {
     }, []);
 
     const formatDescription = (description: string | undefined) => {
-        if (!description) return <p>No description available</p>;
+        if (!description) return <p className="body-text-light">No description available</p>;
 
         const paragraphs = description
             .split(/\n|\.|\./)
@@ -110,7 +110,7 @@ const ProductPage: React.FC<ProductPageProps> = ({ product }) => {
             .map(para => para.trim());
 
         return (
-            <div className="text-left text-gray-700 space-y-2">
+            <div className="text-left body-text space-y-2">
                 {paragraphs.map((paragraph, index) => (
                     <p key={index}>{paragraph}</p>
                 ))}
@@ -128,7 +128,7 @@ const ProductPage: React.FC<ProductPageProps> = ({ product }) => {
                 </ol>
             </nav>
 
-            {/* Product Title Above All */}
+            {/* Product Title Above All - Keep Bold */}
             <h1 className="text-2xl lg:text-3xl font-bold mb-4 text-center lg:text-left">{productTitle}</h1>
 
             {/* Product Main Section */}
@@ -162,7 +162,7 @@ const ProductPage: React.FC<ProductPageProps> = ({ product }) => {
                             £{selectedPrice} {selectedVariant?.currency}
                         </p>
                         <div className="flex items-center space-x-4">
-                            <label className="font-medium">Quantity:</label>
+                            <label className="font-normal">Quantity:</label>
                             <div className="flex items-center border rounded">
                                 <button 
                                     onClick={() => setQuantity(q => Math.max(1, q - 1))}
@@ -191,7 +191,7 @@ const ProductPage: React.FC<ProductPageProps> = ({ product }) => {
                         {/* Variants/Sizes */}
                         {product.sync_variants && product.sync_variants.length > 1 && (
                             <div className="mb-6">
-                                <h3 className="font-semibold mb-2 text-right">Select Size</h3>
+                                <h3 className="subheading-text mb-2 text-right">Select Size</h3>
                                 <div className="flex flex-wrap gap-2 justify-center lg:justify-end">
                                     {product.sync_variants.map((variant: SyncVariant) => (
                                         <button
@@ -223,7 +223,7 @@ const ProductPage: React.FC<ProductPageProps> = ({ product }) => {
 
                         {/* Description Section */}
                         <div className="prose max-w-none mx-auto lg:ml-auto">
-                            <h3 className="text-lg font-semibold mb-2 text-center lg:text-right">Description</h3>
+                            <h3 className="subheading-text mb-2 text-center lg:text-right">Description</h3>
                             <div className="bg-gray-50 rounded-lg p-4 max-w-md">
                                 {formatDescription(description)}
                             </div>

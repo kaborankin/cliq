@@ -30,17 +30,6 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Comment out or remove these email validations
-    // if (!email) {
-    //   return NextResponse.json({ error: "Email is required" }, { status: 400 });
-    // }
-
-    // const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    // if (!emailRegex.test(email)) {
-    //   return NextResponse.json({ error: "Invalid email format" }, { status: 400 });
-    // }
-
-
     // Determine the correct provider based on the items
     const provider = determineProvider(items);
     
@@ -106,17 +95,19 @@ export async function POST(req: NextRequest) {
       };
     });
 
-     // Calculate total order amount in pence
-     const totalAmount = line_items.reduce((sum, item) => {
+    // Calculate total order amount in pence
+    const totalAmount = line_items.reduce((sum, item) => {
       return sum + (item.price_data.unit_amount * item.quantity);
     }, 0);
 
     // Convert to pounds for comparison with Clearpay limits
     const totalAmountPounds = totalAmount / 100;
-    
+
     // Define payment methods based on order amount
-    // Clearpay is only available for orders between £4 and £1,000
-    const paymentMethods = ['card'];
+    // Use the proper Stripe type to allow all payment method types
+    const paymentMethods: Stripe.Checkout.SessionCreateParams.PaymentMethodType[] = ['card'];
+
+    // Create a new array that we can modify
     if (totalAmountPounds >= 4 && totalAmountPounds <= 1000) {
       paymentMethods.push('afterpay_clearpay');
     }
@@ -127,6 +118,7 @@ export async function POST(req: NextRequest) {
       success_url: `${origin}/checkout/success?session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${origin}/checkout/cancel`,
       ...(email && email !== 'guest@example.com' ? { customer_email: email } : {}),
+      payment_method_types: paymentMethods, // Use the array directly
       metadata: {
         orderId: `order-${Date.now()}`,
       },

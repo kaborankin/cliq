@@ -1,17 +1,18 @@
 // TrustpilotWidget.tsx
 
 'use client';
-import React, { useEffect, useRef } from 'react';
 
-// Define Trustpilot interface
+import React, { useEffect, useRef, useState } from 'react';
+
+// Define proper types for the Trustpilot API
 interface TrustpilotAPI {
   loadFromElement: (element: HTMLElement) => void;
 }
 
-// Use type augmentation without directly modifying Window interface
-type WindowWithTrustpilot = Window & typeof globalThis & {
+// Define proper window interface extension
+interface WindowWithTrustpilot extends Window {
   Trustpilot?: TrustpilotAPI;
-};
+}
 
 interface Props {
   businessUnitId: string;
@@ -20,53 +21,69 @@ interface Props {
 
 function TrustpilotReviews({ businessUnitId, templateId }: Props) {
   const widgetRef = useRef<HTMLDivElement>(null);
+  const [isClient, setIsClient] = useState(false);
   
+  // This ensures we only run client-side code after first render
   useEffect(() => {
-    // Cast window to our augmented type
-    const win = window as WindowWithTrustpilot;
+    setIsClient(true);
+  }, []);
+  
+  // Handle Trustpilot script loading only on the client
+  useEffect(() => {
+    if (!isClient) return;
     
-    // Check for Trustpilot global object
-    if (typeof win.Trustpilot === 'undefined') {
-      // Only load the script if it's not already loaded
-      const existingScript = document.getElementById('trustpilot-script');
-      if (!existingScript) {
-        const script = document.createElement('script');
-        script.id = 'trustpilot-script';
-        script.src = 'https://widget.trustpilot.com/bootstrap/v5/tp.widget.bootstrap.min.js';
-        script.async = true;
-        document.head.appendChild(script);
+    // Function to load Trustpilot script
+    const loadTrustpilotScript = () => {
+      // Safe access to window with proper typing
+      const win = window as WindowWithTrustpilot;
+      if (typeof win.Trustpilot === 'undefined') {
+        const existingScript = document.getElementById('trustpilot-script');
+        if (!existingScript) {
+          const script = document.createElement('script');
+          script.id = 'trustpilot-script';
+          script.src = 'https://widget.trustpilot.com/bootstrap/v5/tp.widget.bootstrap.min.js';
+          script.async = true;
+          document.head.appendChild(script);
+        }
       }
-    }
-
-    // Initialize Trustpilot widget when the script is available
-    const tryInitWidget = () => {
+    };
+    
+    // Function to initialize widget
+    const initWidget = () => {
+      const win = window as WindowWithTrustpilot;
       if (win.Trustpilot && widgetRef.current) {
         win.Trustpilot.loadFromElement(widgetRef.current);
-        return true;
       }
-      return false;
     };
-
-    // Try to init immediately (script might already be loaded)
-    if (!tryInitWidget()) {
-      // If not successful, set an interval to try again
+    
+    // Load script
+    loadTrustpilotScript();
+    
+    // Initialize widget after a short delay to ensure script loads
+    const initTimer = setTimeout(() => {
+      initWidget();
+      
+      // Set an interval to keep trying to initialize if it didn't work the first time
       const interval = setInterval(() => {
-        if (tryInitWidget()) {
+        const win = window as WindowWithTrustpilot;
+        if (win.Trustpilot) {
+          initWidget();
           clearInterval(interval);
         }
       }, 200);
       
       // Clear interval after 10 seconds to prevent infinite attempts
       setTimeout(() => clearInterval(interval), 10000);
-      
-      return () => clearInterval(interval);
-    }
-  }, []);
+    }, 500);
+    
+    return () => clearTimeout(initTimer);
+  }, [isClient]);
 
+  // Consistent rendering between server and client
   return (
-    <div
+    <div 
       ref={widgetRef}
-      className="trustpilot-widget"
+      className="trustpilot-widget" 
       data-locale="en-GB"
       data-template-id={templateId}
       data-businessunit-id={businessUnitId}
@@ -74,9 +91,9 @@ function TrustpilotReviews({ businessUnitId, templateId }: Props) {
       data-style-width="100%"
       data-theme="light"
     >
-      <a
+      <a 
         href={`https://www.trustpilot.com/review/${businessUnitId}`}
-        target="_blank"
+        target="_blank" 
         rel="noopener noreferrer"
       >
         Trustpilot

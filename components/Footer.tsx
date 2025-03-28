@@ -3,6 +3,7 @@ import { useState, useEffect, useRef } from 'react';
 import { FaFacebook, FaInstagram, FaTiktok } from 'react-icons/fa';
 import { FaCcVisa, FaCcMastercard, FaCcAmex, FaCcDiscover } from 'react-icons/fa'; 
 import { FaGlobe, FaChevronDown } from 'react-icons/fa';
+import { SiKlarna, SiAfterpay } from 'react-icons/si';
 
 const Footer = () => {
     const currentYear = new Date().getFullYear();
@@ -72,7 +73,7 @@ const Footer = () => {
     const socialLinks = {
         facebook: "https://www.facebook.com/cliqsaver",
         instagram: "https://www.instagram.com/cliqsaver",
-        tiktok: "https://www.tiktok.com/@your_tiktok_username"
+        tiktok: "https://www.tiktok.com/@primedepinfo"
     }
 
     return (
@@ -169,6 +170,8 @@ const Footer = () => {
                         <FaCcMastercard size={30} className="text-orange-500" />
                         <FaCcAmex size={30} className="text-blue-700" />
                         <FaCcDiscover size={30} className="text-purple-500" />
+                        <SiKlarna size={30} className="text-pink-500" />
+                        <SiAfterpay size={30} className="text-teal-500" /> {/* Clearpay/Afterpay */}
                     </div>
                 </div>
 

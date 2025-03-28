@@ -6,6 +6,7 @@ import { Providers } from "./providers";
 import AnnouncementBar from '@/components/AnnouncementBar';
 import ChatWidget from '@/components/ChatWidget';
 import CookieConsent from '@/components/CookieConsent';
+import NewsletterPopup from '@/components/NewsletterPopup';
 import { CartProvider } from '@/context/CartContext';
 import { usePathname } from 'next/navigation';
 import { Suspense } from 'react';
@@ -48,7 +49,7 @@ export function LayoutWrapper({ children }: LayoutWrapperProps) {
                       </main>
                       <ChatWidget />
 
-                      <div className="px-16 py-10 mt-8 bg-gradient-to-r from-gray-50 to-gray-100 border-t border-b border-gray-200 mb-12"> {/* Added mb-12 for spacing */}
+                      <div className="px-16 py-10 mt-8 bg-gradient-to-r from-gray-50 to-gray-100 border-t border-b border-gray-200 mb-12">
                         <div className="max-w-5xl mx-auto">
                           <div className="flex items-center mb-6">
                             <div className="h-10 w-1 bg-primary mr-4"></div>
@@ -88,7 +89,9 @@ export function LayoutWrapper({ children }: LayoutWrapperProps) {
 
                       <Footer />
                     </div>
+                    {/* Cookie consent outside the flex container to ensure proper positioning */}
                     <CookieConsent />
+                     <NewsletterPopup />
                   </CartProvider>
                 </Providers>
               )}

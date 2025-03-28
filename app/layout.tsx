@@ -1,4 +1,4 @@
-import localFont from "next/font/local";
+import { Inter } from 'next/font/google';
 import "./globals.css";
 import { Metadata } from 'next';
 import { LayoutWrapper } from './LayoutWrapper';
@@ -6,13 +6,12 @@ import CommerceProvider from '@/providers/CommerceProvider';
 import { Toaster } from "@/components/ui/toaster";
 import Script from "next/script";
 
-const neutron = localFont({
-  src: [
-    { path: "./fonts/Neutron-Regular.ttf", weight: "400" },
-    // Add other weights if you have them (e.g., { path: "./fonts/Neutron-Bold.ttf", weight: "700" })
-  ],
-  variable: '--font-neutron',
+// Use Inter as a replacement for Neutron since the custom font files aren't found
+const inter = Inter({
+  subsets: ['latin'],
   display: 'swap',
+  variable: '--font-inter',
+  weight: ['300', '400', '500', '700'],
 });
 
 export const metadata: Metadata = {
@@ -53,7 +52,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       storefrontAccessToken={process.env.NEXT_PUBLIC_SHOPIFY_STOREFRONT_ACCESS_TOKEN || ''}
       domain={process.env.NEXT_PUBLIC_SHOPIFY_STORE_DOMAIN || ''}
     >
-      <html lang={process.env.NEXT_PUBLIC_DEFAULT_LANG || "en"} suppressHydrationWarning>
+      <html lang={process.env.NEXT_PUBLIC_DEFAULT_LANG || "en"} suppressHydrationWarning className={inter.variable}>
         <head>
           {/* Fix the syntax error in GTM script - remove the erroneous semicolon */}
           <Script id="gtm-init" strategy="afterInteractive">
@@ -108,15 +107,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               `,
             }}
           />
-
-          {/* Move Trustpilot script to afterInteractive instead of lazyOnload */}
-          <Script
-            id="trustpilot-script"
-            strategy="afterInteractive"
-            src="https://widget.trustpilot.com/bootstrap/v5/tp.widget.bootstrap.min.js"
-          />
         </head>
-        <body className={neutron.className}>
+        <body className={inter.className}>
           <LayoutWrapper>
             {children}
             <Toaster />

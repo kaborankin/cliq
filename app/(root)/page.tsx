@@ -2,7 +2,6 @@ import HeroSection from '@/components/HeroSection';
 import AnnouncementBar from '@/components/AnnouncementBar';
 import FeaturedProductsGrid from "@/components/FeaturedProductsGrid";
 import TrendingProductsGrid from "@/components/TrendingProductsGrid";
-import NewsletterPopup from '@/components/NewsletterPopup';
 import { getFeaturedProducts } from "@/actions/getFeaturedProducts";
 import { getTrendingProducts } from "@/actions/getTrendingProducts";
 import FallbackImage from '@/components/FallbackImage';
@@ -31,14 +30,15 @@ export default async function Home() {
       <AnnouncementBar />
       <main>
         <HeroSection />
-        
-        {/* Featured Products */}
-        <section className="section_container py-16 bg-gray-50">
+
+          {/* trending Products */}
+          <section className="section_container py-16 bg-gray-50">
           <div className="container mx-auto px-4">
-            <h2 className="text-3xl font-bold mb-8 text-center">Featured Collection</h2>
-            <FeaturedProductsGrid products={featuredProducts} /> 
+            <h2 className="text-3xl font-bold mb-8 text-center">Trending Collection</h2>
+            <TrendingProductsGrid products={trendingProducts} /> 
           </div>
         </section>
+      
 
         {/* Enhanced USP Section */}
         <section className="bg-primary text-white py-16">
@@ -62,11 +62,11 @@ export default async function Home() {
           </div>
         </section>
           
-        {/* trending Products */}
-        <section className="section_container py-16 bg-gray-50">
+         {/* Featured Products */}
+         <section className="section_container py-16 bg-gray-50">
           <div className="container mx-auto px-4">
-            <h2 className="text-3xl font-bold mb-8 text-center">Trending Collection</h2>
-            <TrendingProductsGrid products={trendingProducts} /> 
+            <h2 className="text-3xl font-bold mb-8 text-center">Featured Collection</h2>
+            <FeaturedProductsGrid products={featuredProducts} /> 
           </div>
         </section>
 
@@ -169,8 +169,6 @@ export default async function Home() {
             </div>
           </div>
         </section>
-        
-        <NewsletterPopup />
       </main>
     </>
   );

@@ -1,56 +1,112 @@
-"use client";
+'use client';
 
-import React from 'react';
-import { useAcceptCookies } from '@/lib/useAcceptCookies';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { motion, AnimatePresence } from 'framer-motion'; // Add framer-motion import
+
+const COOKIE_CONSENT_KEY = 'primedep-cookie-consent';
+
+// Define a proper type for dataLayer items
+interface DataLayerItem {
+  event: string;
+  [key: string]: unknown;
+}
+
+// Define a type for window with dataLayer
+type WindowWithDataLayer = Window & {
+  dataLayer?: DataLayerItem[];
+};
 
 const CookieConsent: React.FC = () => {
-    const { acceptedCookies, acceptCookies, rejectCookies } = useAcceptCookies();
-
-    if (acceptedCookies !== undefined) {
-        return null; // Don't render if cookies have already been accepted or rejected
+  const [showConsent, setShowConsent] = useState(false);
+  
+  // Initialize state on component mount, not during SSR
+  useEffect(() => {
+    // Check if consent was already given, if not show the banner
+    try {
+      const hasConsented = localStorage.getItem(COOKIE_CONSENT_KEY) === 'true';
+      setShowConsent(!hasConsented);
+    } catch (storageError) {
+      console.error('LocalStorage error:', storageError);
+      // If localStorage access fails, show the banner anyway
+      setShowConsent(true);
     }
+  }, []);
 
-    return (
-        <AnimatePresence>
-            <motion.div 
-                initial={{ opacity: 0, y: 100 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: 100 }}
-                transition={{ duration: 0.3 }}
-                className="fixed inset-x-0 bottom-0 z-50 flex justify-center p-4 bg-black/50"
-            >
-                <div className="bg-white dark:bg-gray-700 rounded-lg shadow-xl p-6 max-w-md w-full mx-4">
-                    <h2 className="text-lg font-semibold mb-4 text-center text-gray-800 dark:text-white">
-                        We value your privacy
-                    </h2>
-                    <p className="text-sm text-gray-700 dark:text-gray-300 mb-4">
-                        We use cookies and other technologies to personalize your experience, perform marketing, 
-                        and collect analytics. Learn more in our <Link href="/privacy" className="text-primary hover:underline">
-                        Privacy Policy</Link>.
-                    </p>
-                    <div className="flex flex-col items-stretch space-y-2">
-                        <button
-                            onClick={acceptCookies}
-                            className="bg-primary text-white py-2 rounded hover:bg-primary-dark transition-colors"
-                        >
-                            Accept
-                        </button>
-                        <button
-                            onClick={rejectCookies}
-                            className="bg-gray-200 dark:bg-gray-600 text-gray-800 dark:text-gray-200 py-2 rounded hover:bg-gray-300 dark:hover:bg-gray-500 transition-colors"
-                        >
-                            Decline
-                        </button>
-                        <Link href="/preferences" className="text-center text-sm text-primary hover:underline block">
-                            Manage preferences
-                        </Link>
-                    </div>
-                </div>
-            </motion.div>
-        </AnimatePresence>
-    );
+  const acceptCookies = () => {
+    try {
+      localStorage.setItem(COOKIE_CONSENT_KEY, 'true');
+      setShowConsent(false);
+      
+      // Use type assertion to avoid Window interface issues
+      if (typeof window !== 'undefined') {
+        const win = window as WindowWithDataLayer;
+        if (win.dataLayer) {
+          win.dataLayer.push({ event: 'cookie_consent_accepted' });
+        }
+      }
+    } catch (storageError) {
+      console.error('LocalStorage error:', storageError);
+      setShowConsent(false);
+    }
+  };
+
+  const rejectCookies = () => {
+    try {
+      localStorage.setItem(COOKIE_CONSENT_KEY, 'rejected');
+      setShowConsent(false);
+      
+      // Use type assertion to avoid Window interface issues
+      if (typeof window !== 'undefined') {
+        const win = window as WindowWithDataLayer;
+        if (win.dataLayer) {
+          win.dataLayer.push({ event: 'cookie_consent_rejected' });
+        }
+      }
+    } catch (storageError) {
+      console.error('LocalStorage error:', storageError);
+      setShowConsent(false);
+    }
+  };
+
+  if (!showConsent) return null;
+
+  return (
+    <div className="fixed bottom-0 left-0 right-0 flex items-center justify-center p-4" style={{ zIndex: 9999 }}>
+      <div className="bg-white dark:bg-gray-800 shadow-xl border border-gray-200 dark:border-gray-700 rounded-lg max-w-4xl w-full mx-auto overflow-hidden">
+        <div className="p-5">
+          <div className="flex flex-col sm:flex-row items-center gap-4">
+            <div className="text-sm text-gray-700 dark:text-gray-300 flex-1">
+              <p>
+                We use cookies to enhance your experience on our website. By continuing to browse, you agree to our{' '}
+                <Link href="/privacy" className="text-primary hover:underline">
+                  Privacy Policy
+                </Link>{' '}
+                and{' '}
+                <Link href="/terms" className="text-primary hover:underline">
+                  Terms of Use
+                </Link>
+                .
+              </p>
+            </div>
+            <div className="flex gap-2 shrink-0">
+              <button
+                onClick={acceptCookies}
+                className="bg-primary text-white px-4 py-2 rounded-md hover:bg-primary-dark transition duration-200 min-w-24"
+              >
+                Accept
+              </button>
+              <button
+                onClick={rejectCookies}
+                className="bg-gray-200 text-gray-800 px-4 py-2 rounded-md hover:bg-gray-300 transition duration-200 min-w-24"
+              >
+                Reject
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
 };
 
 export default CookieConsent;

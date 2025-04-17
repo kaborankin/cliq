@@ -7,7 +7,7 @@ import AnnouncementBar from '@/components/AnnouncementBar';
 import ChatWidget from '@/components/ChatWidget';
 import CookieConsent from '@/components/CookieConsent';
 import NewsletterPopup from '@/components/NewsletterPopup';
-import { CartProvider } from '@/context/CartContext';
+// import { CartProvider } from '@/context/CartContext'; // Removed unused import
 import { usePathname } from 'next/navigation';
 import { Suspense } from 'react';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
@@ -25,78 +25,38 @@ export function LayoutWrapper({ children }: LayoutWrapperProps) {
 
   return (
     <>
-          <noscript>
-            <iframe
-              src="https://www.googletagmanager.com/ns.html?id=GTM-M9FJGWD9"
-              height="0" width="0"
-              style={{ display: "none", visibility: "hidden" }}
-            />
-          </noscript>
-          <ErrorBoundary>
-            <Suspense fallback={<div>Loading...</div>}>
-              {isDashboard ? (
-                children
-              ) : (
-                <Providers themeProps={{ attribute: "class", defaultTheme: "light" }}>
-                  <CartProvider>
-                    <AnnouncementBar />
-                    <div className="flex flex-col min-h-screen">
-                      <Navbar />
-                      <main className="flex-grow container mx-auto max-w-full px-4" style={{ minHeight: "calc(100vh - 6rem)", paddingTop: "6rem" }}>
-                        {children}
-                        <SpeedInsights />
-                        <Analytics />
-                      </main>
-                      <ChatWidget />
-
-                      <div className="px-16 py-10 mt-8 bg-gradient-to-r from-gray-50 to-gray-100 border-t border-b border-gray-200 mb-12">
-                        <div className="max-w-5xl mx-auto">
-                          <div className="flex items-center mb-6">
-                            <div className="h-10 w-1 bg-primary mr-4"></div>
-                            <h2 className="text-3xl font-bold text-gray-800">Customer Reviews</h2>
-                          </div>
-                          <div className="bg-white rounded-lg shadow-md p-6 mb-4">
-                            <div className="flex justify-between items-center mb-4">
-                              <p className="text-gray-600 text-sm">Verified by Trustpilot</p>
-                              <svg width="100" height="24" viewBox="0 0 100 24" xmlns="http://www.w3.org/2000/svg">
-                                <path d="M100 12.5C100 19.404 94.404 25 87.5 25C80.596 25 75 19.404 75 12.5C75 5.596 80.596 0 87.5 0C94.404 0 100 5.596 100 12.5Z" fill="#00B67A" />
-                                <path d="M87.5 18.51L91.08 20.573L90.267 16.537L93.201 13.682L89.131 13.026L87.5 9.375L85.869 13.026L81.799 13.682L84.733 16.537L83.92 20.573L87.5 18.51Z" fill="white" />
-                              </svg>
-                            </div>
-
-                            <div className="flex justify-end mt-4">
-                              <a
-                                href="https://uk.trustpilot.com/review/primedep.com"
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="text-primary hover:text-primary-dark text-sm font-medium flex items-center"
-                              >
-                                View all reviews
-                                <svg className="ml-1 w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14 5l7 7m0 0l-7 7m7-7H3" />
-                                </svg>
-                              </a>
-                            </div>
-
-                            <div className="text-center mt-4">
-                              <p className="text-sm text-gray-500">
-                                See what our customers say about their experience shopping with us
-                              </p>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-
-                      <Footer />
-                    </div>
-                    {/* Cookie consent outside the flex container to ensure proper positioning */}
-                    <CookieConsent />
-                     <NewsletterPopup />
-                  </CartProvider>
-                </Providers>
-              )}
-            </Suspense>
-          </ErrorBoundary>
+      <noscript>
+        <iframe
+          src="https://www.googletagmanager.com/ns.html?id=GTM-M9FJGWD9"
+          height="0" 
+          width="0"
+          style={{ display: "none", visibility: "hidden" }}
+        />
+      </noscript>
+      <ErrorBoundary>
+        <Suspense fallback={<div>Loading...</div>}>
+          {isDashboard ? (
+            children
+          ) : (
+            <Providers themeProps={{ attribute: "class", defaultTheme: "light" }}>
+              {/* IMPORTANT: Remove nested CartProvider from here - will use the one in providers */}
+              <AnnouncementBar />
+              <div className="flex flex-col min-h-screen">
+                <Navbar />
+                <main className="flex-grow container mx-auto max-w-full px-4" style={{ minHeight: "calc(100vh - 6rem)", paddingTop: "6rem" }}>
+                  {children}
+                  <SpeedInsights />
+                  <Analytics />
+                </main>
+                <ChatWidget />
+                <Footer />
+              </div>
+              <CookieConsent />
+              <NewsletterPopup />
+            </Providers>
+          )}
+        </Suspense>
+      </ErrorBoundary>
     </>
   );
 }

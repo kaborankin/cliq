@@ -40,7 +40,7 @@ export interface SyncVariant {
     image?: string;
     name: string;
   };
-  files: Array<{
+  files: Array<{ // Add files property
     id: number;
     type: string;
     hash: string;
@@ -62,6 +62,7 @@ export interface SyncVariant {
   size: string;
   color: string;
   availability_status: string;
+  printFileId: number | null; // Add printFileId property
 }
 
 // Stripe Types
@@ -151,18 +152,18 @@ export interface Product {
 // Cart Types
 export interface CartItem {
   id: number;
-  external_id?: string;
   name: string;
-  variant_id: number;
-  external_variant_id?: string; // Add this property
-  price: string;
-  quantity: number;
-  thumbnail?: string;
-  description?: string;
   productName?: string;
-  size?: string;
-  productId?: string;
-  isShopify?: boolean; // Add the missing property
+  description?: string;
+  thumbnail: string;
+  quantity: number;
+  size: string;
+  variant_id: number;
+  external_variant_id?: string;
+  printful_id?: string;  // Add this field to hold Shopify product IDs
+  isShopify?: boolean;   // Add explicit flag for platform
+  price: string;
+  provider?: 'shopify' | 'printful'; // Add explicit provider field
 }
 
 export interface CartState {

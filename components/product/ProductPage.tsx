@@ -1,14 +1,15 @@
+// ProductPage.tsx
 'use client';
-import React, { useState, useCallback, useMemo, useEffect } from "react";
+import React, { useState, useCallback, useMemo, useEffect, useRef } from "react";
 import Image from "next/image";
 import { SyncVariant, Product } from "@/types/Product";
 import { useCart } from "@/context/CartContext";
 import { Toaster, toast } from "react-hot-toast";
 import { placeholderImageUrl } from '@/lib/utils/utils';
 import TrendingProductsGrid from "@/components/TrendingProductsGrid";
-import { getTrendingProducts } from "@/actions/getTrendingProducts"; // Ensure this import is present
 import Link from 'next/link';
-import TrustpilotWidget from '@/components/TrustpilotWidget';
+// import YotpoProductReviews from './YotpoProductReviews'; // Removed Yotpo import
+import { getTrendingProducts } from "@/actions/getTrendingProducts";
 
 interface ProductPageProps {
     product: Product;
@@ -50,6 +51,7 @@ const ProductPage: React.FC<ProductPageProps> = ({ product }) => {
             toast.error('Please select a variant');
             return;
         }
+
         const item = {
             id: Number(product.id),
             name: product.name,
@@ -65,14 +67,13 @@ const ProductPage: React.FC<ProductPageProps> = ({ product }) => {
         addToCart(item);
         toast.success("Product added to cart!");
 
-                window.dataLayer = window.dataLayer || [];
-                window.dataLayer.push({
-                    event: 'addToCart',
-                    productName: product.name,
-                    productId: product.id,
-                    productPrice: selectedVariant.retail_price,
-                });
-
+        window.dataLayer = window.dataLayer || [];
+        window.dataLayer.push({
+            event: 'addToCart',
+            productName: product.name,
+            productId: product.id,
+            productPrice: selectedVariant.retail_price,
+        });
     }, [product, selectedVariant, quantity, addToCart]);
 
     const imageUrl = useMemo(() => {
@@ -89,7 +90,12 @@ const ProductPage: React.FC<ProductPageProps> = ({ product }) => {
 
     const [trendingProducts, setTrendingProducts] = useState<Product[]>([]);
   
+    const hasFetchedRef = useRef(false);
+    
     useEffect(() => {
+      if (hasFetchedRef.current) return;
+      hasFetchedRef.current = true;
+      
       const fetchTrending = async () => {
         try {
           const trending = await getTrendingProducts();
@@ -98,6 +104,7 @@ const ProductPage: React.FC<ProductPageProps> = ({ product }) => {
           console.error("Failed to fetch trending products:", error);
         }
       };
+      
       fetchTrending();
     }, []);
 
@@ -158,9 +165,12 @@ const ProductPage: React.FC<ProductPageProps> = ({ product }) => {
                     <div className="w-full lg:w-1/2 flex flex-col">
 
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
-                        <p className="text-2xl font-bold text-primary sm:ml-auto">
-                            £{selectedPrice} {selectedVariant?.currency}
-                        </p>
+                        {/* Price information without star rating widget */}
+                        <div className="flex flex-col items-end w-full">
+                            <p className="text-2xl font-bold text-primary sm:ml-auto">
+                                £{selectedPrice} {selectedVariant?.currency}
+                            </p>
+                        </div>
                         <div className="flex items-center space-x-4">
                             <label className="font-normal">Quantity:</label>
                             <div className="flex items-center border rounded">
@@ -228,16 +238,9 @@ const ProductPage: React.FC<ProductPageProps> = ({ product }) => {
                                 {formatDescription(description)}
                             </div>
                         </div>
+                        {/* Removed YotpoProductReviews component */}
                     </div>
                 </div>
-
-            {/* Replace the Trustpilot implementation with our new component */}
-            <div className="-mb-4">
-                <TrustpilotWidget 
-                    businessUnitId="67d1655a2aa368cdff2318ea"
-                    templateId="56278e9abfbbba0bdcd568bc"
-                />
-            </div>
 
             <section className="mt-12 px-4">
                 <h2 className="text-2xl font-bold mb-6">You May Also Like</h2>

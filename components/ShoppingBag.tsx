@@ -3,54 +3,82 @@ import React, { useState, useCallback, useEffect, useRef } from "react";
 import { useCart } from "@/context/CartContext";
 import CartItem from "@/components/CartItem";
 import { FaShoppingBag, FaTimes } from "react-icons/fa";
-import { CartItem as CartItemType } from "@/types/Product";  // Add this import
+import { CartItem as CartItemType } from "@/types/Product";
+import { useRouter } from "next/navigation";
+
+// Define extended CartItemType that includes external_variant_id
+interface ExtendedCartItem extends CartItemType {
+  external_variant_id?: string;
+}
 
 interface ShoppingBagProps {
     className?: string;
     totalItems?: number;
 }
 
-const ShoppingBag: React.FC<ShoppingBagProps> = ({ className, totalItems}) => {
-  const { state, removeFromCart, updateItemQuantity } = useCart();
-  const { items, total } = state;
-  const [isOpen, setIsOpen] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const bagRef = useRef<HTMLDivElement>(null);
- const totalItemsDisplay = totalItems || items.length;
-
-  const handleClickOutside = useCallback((event: MouseEvent) => {
-    if (bagRef.current && !bagRef.current.contains(event.target as Node)) {
-      setIsOpen(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    if (isOpen) {
-      document.addEventListener('mousedown', handleClickOutside);
-    }
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, [isOpen, handleClickOutside]);
-
-  const handleCheckout = async () => {
-    const stripeKey = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY;
+const ShoppingBag: React.FC<ShoppingBagProps> = ({ className }) => {
+    const { state, removeFromCart, updateItemQuantity } = useCart();
+    const { items } = state;
+    const [isOpen, setIsOpen] = useState(false);
+    const [isLoading, setIsLoading] = useState(false);
+    const [error, setError] = useState<string | null>(null);
+    const [email, setEmail] = useState<string>("");
+    const [isClient, setIsClient] = useState(false); // Added to track client-side rendering
+    const bagRef = useRef<HTMLDivElement>(null);
+    const router = useRouter();
     
-    if (!stripeKey || items.length === 0) {
-      setError("Unable to proceed with checkout");
-      return;
-    }
-  
-    setIsLoading(true);
-    setError(null);
-  
-    try {
-      const response = await fetch("/api/checkout", {
-        method: "POST",
-        headers: { 
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({ 
-          items: items.map(item => ({
+    // Set isClient to true once component mounts on client
+    useEffect(() => {
+      setIsClient(true);
+    }, []);
+    
+    // Calculate total price
+    const total = isClient ? state.total : 0;
+    
+    // Calculate item count - only on client side
+    const totalItemsDisplay = isClient ? items.length : 0;
+
+    const handleClickOutside = useCallback((event: MouseEvent) => {
+        if (bagRef.current && !bagRef.current.contains(event.target as Node)) {
+          setIsOpen(false);
+        }
+      }, []);
+    
+      useEffect(() => {
+        if (isOpen) {
+          document.addEventListener('mousedown', handleClickOutside);
+        }
+        return () => document.removeEventListener('mousedown', handleClickOutside);
+      }, [isOpen, handleClickOutside]);
+    
+      const handleCheckout = async () => {
+        const stripeKey = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY;
+        
+        if (!stripeKey || items.length === 0) {
+          setError("Unable to proceed with checkout");
+          return;
+        }
+      
+        setIsLoading(true);
+        setError(null);
+      
+        try {
+          // Confirmation with a message if the email is left blank
+          const proceedAsGuest = email === "" && window.confirm("Continue as guest? You won't receive order updates.");
+      
+          if (email === "" && !proceedAsGuest) {
+            setError("Please enter your email or confirm as a guest.");
+            setIsLoading(false);
+            return;
+          }
+          
+          const response = await fetch("/api/checkout", {
+            method: "POST",
+            headers: { 
+              "Content-Type": "application/json"
+            },
+            body: JSON.stringify({ 
+              items: items.map(item => ({
             ...item,
             name: item.name,
             sync_product: {
@@ -58,55 +86,56 @@ const ShoppingBag: React.FC<ShoppingBagProps> = ({ className, totalItems}) => {
             },
             description: `${item.name} - Size: ${item.size || 'One size'}`,
             thumbnail: item.thumbnail
-          })),
-         
-        }),
-      });
-  
-      const data = await response.json();
-  
-      if (!response.ok) {
-        throw new Error(data.error || "Checkout failed");
-      }
+              })),
+              email: email || "guest@example.com" // Use a placeholder if no email is entered
+            }),
+          });
       
-      if (!data.url) {
-        throw new Error("Invalid checkout session URL");
-      }
-  
-      window.location.href = data.url;
+          const data = await response.json();
       
-    } catch (err) {
-      console.error("Checkout error:", err);
-      setError(err instanceof Error ? err.message : "Checkout failed");
-    } finally {
-      setIsLoading(false);
-    }
-  };
-  // Generate a unique key for cart items
-  const getItemKey = (item: CartItemType) => {
-    return `${item.id}-${item.variant_id}-${item.external_variant_id}`;
-  };
+          if (!response.ok) {
+            throw new Error(data.error || "Checkout failed");
+          }
+          
+          if (!data.url) {
+            throw new Error("Invalid checkout session URL");
+          }
+    
+             // Redirect to Stripe Checkout URL
+            router.push(data.url);
+          
+        } catch (err) {
+          console.error("Checkout error:", err);
+          setError(err instanceof Error ? err.message : "Checkout failed");
+        } finally {
+          setIsLoading(false);
+        }
+      };
+      // Generate a unique key for cart items
+      const getItemKey = (item: CartItemType) => {
+        const extItem = item as ExtendedCartItem;
+        return `${item.id}-${item.variant_id}-${extItem.external_variant_id ?? 'no-variant'}`;
+      };
 
-  return (
-    <div className="relative" ref={bagRef}>
-      <button
-        onClick={() => setIsOpen(!isOpen)}
-        className="relative flex items-center p-2"
-        aria-label="Shopping cart"
-      >
-        <FaShoppingBag className={`text-2xl ${className}`} />
-        {totalItemsDisplay > 0 && (
-          <span 
-            key="cart-count"
-            className="absolute -top-1 -right-1 bg-red-500 text-white 
-              text-xs rounded-full w-5 h-5 flex items-center justify-center"
-          >
-            {totalItemsDisplay}
-          </span>
-        )}
-      </button>
+    return (
+      <div className="relative" ref={bagRef}>
+        <button
+          onClick={() => setIsOpen(!isOpen)}
+          className="relative flex items-center p-2"
+          aria-label="Shopping cart"
+        >
+          <FaShoppingBag className={`text-2xl ${className}`} />
+          {isClient && totalItemsDisplay > 0 && (
+            <span 
+              className="absolute -top-1 -right-1 bg-red-500 text-white 
+                text-xs rounded-full w-5 h-5 flex items-center justify-center"
+            >
+              {totalItemsDisplay}
+            </span>
+          )}
+        </button>
 
-      {isOpen && (
+        {isOpen && (
         <div 
           key="shopping-bag-overlay"
           className="fixed inset-0 bg-black bg-opacity-50 z-[100] flex justify-end"
@@ -138,7 +167,7 @@ const ShoppingBag: React.FC<ShoppingBagProps> = ({ className, totalItems}) => {
                       <CartItem
                         key={getItemKey(item)}
                         item={item}
-                        onRemove={removeFromCart}
+                        onRemove={() => removeFromCart(item.id, item.variant_id)}
                         onUpdateQuantity={updateItemQuantity}
                         compact
                       />
@@ -156,7 +185,20 @@ const ShoppingBag: React.FC<ShoppingBagProps> = ({ className, totalItems}) => {
                     <span className="font-semibold">Total</span>
                     <span className="font-semibold">£{total.toFixed(2)}</span>
                   </div>
-
+                  
+                  <div className="mb-4">
+                    <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-1">
+                      Email (Optional)
+                    </label>
+                    <input
+                      type="email"
+                      id="email"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-md"
+                      placeholder="Your email for order updates"
+                    />
+                  </div>
                   {error && (
                     <div 
                       key="error-message"
@@ -180,8 +222,8 @@ const ShoppingBag: React.FC<ShoppingBagProps> = ({ className, totalItems}) => {
           </div>
         </div>
       )}
-    </div>
-  );
+      </div>
+    );
 };
 
 export default ShoppingBag;

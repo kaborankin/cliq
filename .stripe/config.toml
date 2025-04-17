@@ -1,0 +1,6 @@
+[stripe]
+  device_name = "primedep-dev"
+
+[webhooks]
+  # Configure the default URL for webhook forwarding
+  url = "http://localhost:3000/api/webhooks/stripe"

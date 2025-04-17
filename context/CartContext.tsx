@@ -1,6 +1,6 @@
-"use client";
+'use client';
 
-import React, { createContext, useReducer, useContext } from "react";
+import React, { createContext, useContext, useReducer, useCallback, useState, useEffect } from 'react';
 
 export interface CartItem {
   id: number;
@@ -17,14 +17,147 @@ export interface CartItem {
 type CartState = { items: CartItem[]; total: number };
 
 type CartAction =
-  | { type: "ADD_ITEM"; payload: CartItem }
-  | { type: "REMOVE_ITEM"; payload: number }
-  | { type: "UPDATE_ITEM_QUANTITY"; payload: { id: number; quantity: number } }
-  | { type: "CLEAR_CART" };
+  | { type: 'ADD_ITEM'; payload: CartItem }
+  | { type: 'REMOVE_ITEM'; payload: { id: number | string; variantId?: number | string } }
+  | { type: 'UPDATE_QUANTITY'; payload: { id: number | string; quantity: number; variantId?: number | string } }
+  | { type: 'CLEAR_CART' }
+  | { type: 'RESTORE_CART'; payload: CartState };
 
-const cartReducer = (state: CartState, action: CartAction): CartState => {
+const initialState: CartState = {
+  items: [],
+  total: 0,
+};
+
+// Function to load cart from local storage, but only on client
+function loadCartFromStorage(): CartState {
+  if (typeof window === 'undefined') {
+    return initialState;
+  }
+
+  try {
+    const savedCart = localStorage.getItem('primedep-cart');
+    if (savedCart) {
+      const parsed = JSON.parse(savedCart);
+      return {
+        items: Array.isArray(parsed.items) ? parsed.items : [],
+        total: typeof parsed.total === 'number' ? parsed.total : 0,
+      };
+    }
+  } catch (error) {
+    console.error('Failed to load cart from storage', error);
+  }
+  
+  return initialState;
+}
+
+// Function to save cart to local storage
+function saveCartToStorage(state: CartState) {
+  if (typeof window !== 'undefined') {
+    try {
+      localStorage.setItem('primedep-cart', JSON.stringify(state));
+    } catch (error) {
+      console.error('Failed to save cart to storage', error);
+    }
+  }
+}
+
+// Create context with proper typing
+const CartContext = createContext<
+  | {
+      state: CartState;
+      addToCart: (item: CartItem) => void;
+      removeFromCart: (id: number | string, variantId?: number | string) => void;
+      clearCart: () => void;
+      updateItemQuantity: (id: number | string, quantity: number, variantId?: number | string) => void;
+    }
+  | undefined
+>(undefined);
+
+export function CartProvider({ children }: { children: React.ReactNode }) {
+  // Only use client-side state
+  const [isClient, setIsClient] = useState(false);
+  const [state, dispatch] = useReducer(cartReducer, initialState);
+  
+  // Load cart data after component mounts on client
+  useEffect(() => {
+    setIsClient(true);
+    const cartData = loadCartFromStorage();
+    
+    // Only dispatch if there are items to restore
+    if (cartData.items.length > 0) {
+      dispatch({ 
+        type: 'RESTORE_CART', 
+        payload: cartData 
+      });
+    }
+  }, []);
+
+  // Memoize cart functions to prevent unnecessary re-renders
+  const addToCart = useCallback((newItem: CartItem) => {
+    // Ensure variant ID is properly set
+    const variantId = newItem.variant_id || 0;
+    
+    // Make sure we don't store "0" as a variant_id string
+    const processedItem = {
+      ...newItem,
+      variant_id: typeof variantId === "string" ? parseInt(variantId, 10) || 0 : variantId
+    };
+    
+    // Log warning if variant ID is invalid
+    if (!processedItem.variant_id || processedItem.variant_id === 0) {
+      console.warn(`⚠️ Adding item to cart with invalid variant ID: ${JSON.stringify(processedItem)}`);
+    }
+
+    // Continue with existing logic
+    dispatch({ type: 'ADD_ITEM', payload: processedItem });
+  }, []);
+
+  const removeFromCart = useCallback((itemId: number | string, variantId?: number | string) => {
+    dispatch({ type: 'REMOVE_ITEM', payload: { id: itemId, variantId } });
+  }, []);
+
+  const updateItemQuantity = useCallback((itemId: number | string, quantity: number, variantId?: number | string) => {
+    dispatch({ type: 'UPDATE_QUANTITY', payload: { id: itemId, quantity, variantId } });
+  }, []);
+
+  const clearCart = useCallback(() => {
+    dispatch({ type: 'CLEAR_CART' });
+  }, []);
+
+  // Return the context value (state + actions)
+  const contextValue = {
+    state,
+    addToCart,
+    removeFromCart,
+    updateItemQuantity,
+    clearCart,
+  };
+
+  return (
+    <CartContext.Provider value={contextValue}>
+      {children}
+    </CartContext.Provider>
+  );
+}
+
+export function useCart() {
+  const context = useContext(CartContext);
+  if (!context) {
+    throw new Error('useCart must be used within a CartProvider');
+  }
+  return context;
+}
+
+function cartReducer(state: CartState, action: CartAction): CartState {
+  let newState: CartState;
+
   switch (action.type) {
-    case "ADD_ITEM": {
+    // Add this case to handle cart restoration
+    case 'RESTORE_CART': {
+      return action.payload;
+    }
+
+    case 'ADD_ITEM': {
       const price = parseFloat(action.payload.price) || 0;
       const exists = state.items.find(
         (item) =>
@@ -33,7 +166,7 @@ const cartReducer = (state: CartState, action: CartAction): CartState => {
       );
 
       if (exists) {
-        return {
+        newState = {
           ...state,
           items: state.items.map((item) =>
             item.id === action.payload.id &&
@@ -43,33 +176,46 @@ const cartReducer = (state: CartState, action: CartAction): CartState => {
           ),
           total: state.total + price * action.payload.quantity,
         };
+      } else {
+        newState = {
+          ...state,
+          items: [...state.items, action.payload],
+          total: state.total + price * action.payload.quantity,
+        };
       }
-
-      return {
-        ...state,
-        items: [...state.items, action.payload],
-        total: state.total + price * action.payload.quantity,
-      };
+      saveCartToStorage(newState);
+      return newState;
     }
 
-    case "REMOVE_ITEM": {
-      const itemToRemove = state.items.find((item) => item.id === action.payload);
+    case 'REMOVE_ITEM': {
+      const itemToRemove = state.items.find(
+        (item) =>
+          item.id === action.payload.id &&
+          item.variant_id === action.payload.variantId
+      );
       if (!itemToRemove) return state;
 
-      return {
+      newState = {
         ...state,
-        items: state.items.filter((item) => item.id !== action.payload),
+        items: state.items.filter(
+          (item) =>
+            item.id !== action.payload.id ||
+            item.variant_id !== action.payload.variantId
+        ),
         total: state.total - parseFloat(itemToRemove.price) * itemToRemove.quantity,
       };
+      saveCartToStorage(newState);
+      return newState;
     }
 
-    case "UPDATE_ITEM_QUANTITY": {
+    case 'UPDATE_QUANTITY': {
       const updatedItems = state.items.map((item) =>
-        item.id === action.payload.id
+        item.id === action.payload.id &&
+        item.variant_id === action.payload.variantId
           ? { ...item, quantity: action.payload.quantity }
           : item
       );
-      return {
+      newState = {
         ...state,
         items: updatedItems,
         total: updatedItems.reduce(
@@ -77,61 +223,20 @@ const cartReducer = (state: CartState, action: CartAction): CartState => {
           0
         ),
       };
+      saveCartToStorage(newState);
+      return newState;
     }
 
-    case "CLEAR_CART":
-      return { items: [], total: 0 };
+    case 'CLEAR_CART': {
+      newState = {
+        items: [],
+        total: 0,
+      };
+      saveCartToStorage(newState);
+      return newState;
+    }
 
     default:
       return state;
   }
-};
-
-const CartContext = createContext<
-  | {
-      state: CartState;
-      dispatch: React.Dispatch<CartAction>;
-      addToCart: (item: CartItem) => void;
-      removeFromCart: (id: number) => void;
-      clearCart: () => void;
-      updateItemQuantity: (id: number, quantity: number) => void;
-    }
-  | undefined
->(undefined);
-
-export const CartProvider: React.FC<{ children: React.ReactNode }> = ({
-  children,
-}) => {
-  const [state, dispatch] = useReducer(cartReducer, { items: [], total: 0 });
-
-  const addToCart = (item: Omit<CartItem, 'quantity'>) => {
-    dispatch({
-      type: 'ADD_ITEM',
-      payload: {
-        ...item,
-        productName: item.name, // Use name directly
-        quantity: 1,
-      },
-    });
-  };
-
-  const removeFromCart = (id: number) =>
-    dispatch({ type: "REMOVE_ITEM", payload: id });
-  const clearCart = () => dispatch({ type: "CLEAR_CART" });
-  const updateItemQuantity = (id: number, quantity: number) =>
-    dispatch({ type: "UPDATE_ITEM_QUANTITY", payload: { id, quantity } });
-
-  return (
-    <CartContext.Provider
-      value={{ state, dispatch, addToCart, removeFromCart, clearCart, updateItemQuantity }}
-    >
-      {children}
-    </CartContext.Provider>
-  );
-};
-
-export const useCart = () => {
-  const context = useContext(CartContext);
-  if (!context) throw new Error("useCart must be used within a CartProvider");
-  return context;
-};
+}

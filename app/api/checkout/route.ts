@@ -1,14 +1,16 @@
-// app/api/checkout/route.ts
 import { NextResponse, NextRequest } from "next/server";
-import Stripe from "stripe";
+import Stripe from "stripe"; // Re-add this import for types
 import { CartItem } from '@/types/Product';
 import dbConnect from "@/lib/dbConnect";
 import Order from "@/models/Order";
+import { enhanceCartItems } from "@/lib/utils/order-routing";
+import { stripe } from "@/lib/stripe"; // Import the shared instance
 
-const stripe = new Stripe(process.env.STRIPE_SECRET_KEY || "", {
-  apiVersion: "2024-12-18.acacia",
-  typescript: true,
-});
+// Remove local Stripe initialization
+// const stripe = new Stripe(process.env.STRIPE_SECRET_KEY || "", {
+//   apiVersion: "2024-12-18.acacia",
+//   typescript: true,
+// });
 
 export async function POST(req: NextRequest) {
   try {
@@ -18,7 +20,6 @@ export async function POST(req: NextRequest) {
     
     const { items, email, shippingAddress, billingAddress } = body;
     
-    // Extract origin from request headers or use environment variable
     const origin = req.headers.get("origin") || 
                    process.env.NEXT_PUBLIC_APP_URL || 
                    "http://localhost:3000";
@@ -30,18 +31,29 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Determine the correct provider based on the items
-    const provider = determineProvider(items);
+    try {
+      await updateInventory(items, origin);
+    } catch (error) {
+      console.error("Inventory update error:", error);
+    }
+
+    const enhancedItems = await enhanceCartItems(items);
     
-    // Create order in database but don't need to capture the return value
-    await Order.create({
-      email: email || 'checkout@example.com', // Provide a default if email is not provided
-      items: items.map(item => ({
+    const provider = 'shopify';
+    console.log(`Order provider set to: ${provider}`);
+    
+    const orderId = `order-${Date.now()}-${Math.random().toString(36).substring(2, 10)}`;
+    
+    const order = await Order.create({
+      email: email || 'checkout@example.com',
+      items: enhancedItems.map(item => ({
         product_id: item.id,
         variant_id: item.variant_id,
         quantity: item.quantity,
         price: item.price,
-        name: item.name
+        name: item.name,
+        external_variant_id: item.external_variant_id || null,
+        fulfillment_provider: 'shopify'
       })),
       shippingAddress: shippingAddress || {
         name: "Guest User",
@@ -52,18 +64,18 @@ export async function POST(req: NextRequest) {
           postal_code: billingAddress?.address?.postal_code || "Not provided"
         }
       },
-      provider: provider || "shopify",
+      provider: provider,
       status: "pending",
-      orderId: `order-${Date.now()}`,
+      orderId: orderId,
       createdAt: new Date(),
     });
 
-    // Transform and validate items
-    const line_items = items.map((item: CartItem) => {
-      // Ensure quantity is a valid number
+    console.log(`Created order in database with ID: ${order._id}, orderId: ${orderId}`);
+
+    const line_items = enhancedItems.map((item: CartItem) => {
       const quantity = typeof item.quantity === 'number' && item.quantity > 0 
         ? item.quantity 
-        : 1; // Default to 1 if invalid
+        : 1;
 
       const unitAmount = Math.round(parseFloat(item.price) * 100);
       
@@ -71,10 +83,8 @@ export async function POST(req: NextRequest) {
         throw new Error(`Invalid price for item ${item.productName || 'Unknown Product'}`);
       }
 
-      // Determine provider based on item source with fallback to printful
-      const provider = item.isShopify === true ? 'shopify' : 'printful';
-      const variantIdField = item.isShopify === true ? 'shopifyVariantId' : 'printfulVariantId';
-      const productIdField = item.isShopify === true ? 'shopifyProductId' : 'printfulProductId';
+      const shopifyVariantId = item.external_variant_id || String(item.variant_id);
+      const shopifyProductId = String(item.id);
 
       return {
         price_data: {
@@ -85,9 +95,9 @@ export async function POST(req: NextRequest) {
             description: item.description || `${item.productName}${item.size ? ` - Size: ${item.size}` : ''}`,
             images: item.thumbnail ? [item.thumbnail] : undefined,
             metadata: {
-              provider,
-              [variantIdField]: item.variant_id?.toString() || '',
-              [productIdField]: item.id?.toString() || '',
+              provider: 'shopify',
+              shopifyVariantId: shopifyVariantId,
+              shopifyProductId: shopifyProductId,
             }
           },
         },
@@ -95,19 +105,14 @@ export async function POST(req: NextRequest) {
       };
     });
 
-    // Calculate total order amount in pence
     const totalAmount = line_items.reduce((sum, item) => {
       return sum + (item.price_data.unit_amount * item.quantity);
     }, 0);
 
-    // Convert to pounds for comparison with Clearpay limits
     const totalAmountPounds = totalAmount / 100;
 
-    // Define payment methods based on order amount
-    // Use the proper Stripe type to allow all payment method types
     const paymentMethods: Stripe.Checkout.SessionCreateParams.PaymentMethodType[] = ['card'];
 
-    // Create a new array that we can modify
     if (totalAmountPounds >= 4 && totalAmountPounds <= 1000) {
       paymentMethods.push('afterpay_clearpay');
     }
@@ -118,9 +123,10 @@ export async function POST(req: NextRequest) {
       success_url: `${origin}/checkout/success?session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${origin}/checkout/cancel`,
       ...(email && email !== 'guest@example.com' ? { customer_email: email } : {}),
-      payment_method_types: paymentMethods, // Use the array directly
+      payment_method_types: paymentMethods,
       metadata: {
-        orderId: `order-${Date.now()}`,
+        orderId: orderId,
+        orderDbId: order._id.toString(),
       },
       shipping_address_collection: {
         allowed_countries: ['GB'],
@@ -141,21 +147,72 @@ export async function POST(req: NextRequest) {
   }
 }
 
-// Define an extended interface for CartItems that might include external_variant_id
-interface ExtendedCartItem extends CartItem {
-  external_variant_id?: string;
-}
+async function updateInventory(items: CartItem[], origin: string) {
+  try {
+    const shopifyItems = items.filter(item => 
+      (item.isShopify === true) || 
+      (typeof item.external_variant_id === 'string' && 
+       item.external_variant_id.startsWith('gid://shopify'))
+    );
+    
+    if (shopifyItems.length === 0) {
+      console.log('No Shopify items for inventory update');
+      return;
+    }
+    
+    const validShopifyItems = shopifyItems.filter(item => {
+      const variantId = item.external_variant_id || String(item.variant_id);
+      const isValid = variantId && variantId !== '0';
+      
+      if (!isValid) {
+        console.log(`Skipping inventory update for invalid variant ID: ${JSON.stringify({
+          id: item.id,
+          name: item.name,
+          variantId
+        })}`);
+      }
+      
+      return isValid;
+    });
+    
+    if (validShopifyItems.length === 0) {
+      console.log('No valid Shopify items for inventory update after filtering');
+      return;
+    }
+    
+    const inventoryUpdates = validShopifyItems.map(item => ({
+      variantId: item.external_variant_id || String(item.variant_id),
+      quantity: -Math.abs(item.quantity)
+    }));
 
-// Helper function to determine provider based on items
-function determineProvider(items: CartItem[]): string {
-  // Check if any items have external_variant_id starting with 'gid://shopify'
-  const isShopify = items.some(item => {
-    // Cast to the extended interface instead of using any
-    const extendedItem = item as ExtendedCartItem;
-    return extendedItem.external_variant_id && 
-           typeof extendedItem.external_variant_id === 'string' && 
-           extendedItem.external_variant_id.startsWith('gid://shopify');
-  });
-  
-  return isShopify ? "shopify" : "printful";
+    if (inventoryUpdates.length === 0) {
+      console.log('No valid inventory updates to process');
+      return;
+    }
+
+    const absoluteUrl = `${origin}/api/shopify/inventory/update`;
+    console.log(`Making inventory update request to: ${absoluteUrl}`);
+    
+    const response = await fetch(absoluteUrl, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ updates: inventoryUpdates })
+    });
+
+    const data = await response.json();
+
+    if (!response.ok && !data.warning) {
+      throw new Error(data.error || 'Failed to update inventory');
+    }
+
+    if (data.warning) {
+      console.warn(data.warning);
+    }
+
+    return data;
+  } catch (error) {
+    console.error("Inventory update failed but continuing checkout:", error);
+  }
 }

@@ -1,76 +1,94 @@
-import mongoose, { Schema, Document } from 'mongoose';
+import mongoose from "mongoose";
 
-// Define OrderItem schema
-const OrderItemSchema = new Schema({
-  product_id: { type: Number, required: true },
-  variant_id: { type: Number, required: true },
-  quantity: { type: Number, required: true },
-  price: { type: String, required: true },
-  name: { type: String, required: true },
-});
-
-// Define status history entry schema
-const StatusHistoryEntrySchema = new Schema({
-  status: { 
-    type: String, 
-    enum: ['pending', 'processing', 'confirmed', 'shipped', 'delivered', 'cancelled'],
+// Define the schema for order items
+const OrderItemSchema = new mongoose.Schema({
+  product_id: { 
+    type: mongoose.Schema.Types.Mixed,  // Can be String or Number
     required: true 
   },
-  timestamp: { type: Date, default: Date.now, required: true }
-});
-
-// Define ShippingAddress schema
-const ShippingAddressSchema = new Schema({
-  name: { type: String },
-  address: {
-    line1: { type: String },
-    city: { type: String },
-    country: { type: String },
-    postal_code: { type: String }
-  }
-});
-
-// Define Order schema - Update statusHistory to have default value
-const OrderSchema = new Schema({
-  orderId: { type: String, required: true, unique: true },
-  email: { type: String, required: true },
-  provider: { 
+  variant_id: { 
+    type: mongoose.Schema.Types.Mixed,  // Can be String or Number
+    required: true 
+  },
+  // Add these fields to store platform-specific IDs
+  external_variant_id: String,
+  printful_id: String,
+  quantity: { 
+    type: Number, 
+    required: true 
+  },
+  price: { 
+    type: mongoose.Schema.Types.Mixed,  // Can be String or Number
+    required: true 
+  },
+  name: { 
     type: String, 
-    required: true, 
-    enum: ['shopify', 'printful']
+    required: true 
+  },
+  // Add fulfillment provider field
+  fulfillment_provider: { 
+    type: String,
+    enum: ['shopify', 'printful', 'manual'],
+    default: 'printful'
+  }
+}, { _id: false });
+
+// Define the schema for address
+const AddressSchema = new mongoose.Schema({
+  line1: String,
+  line2: String,
+  city: String,
+  postal_code: String,
+  country: String
+}, { _id: false });
+
+// Define the schema for shipping address
+const ShippingAddressSchema = new mongoose.Schema({
+  name: String,
+  address: AddressSchema
+}, { _id: false });
+
+// Define the main Order schema
+const OrderSchema = new mongoose.Schema({
+  orderId: {
+    type: String,
+    required: true,
+    unique: true
+  },
+  orderNumber: String,
+  shopifyOrderId: String,
+  shopifyOrderNumber: String,
+  printfulOrderId: String,
+  printfulStatus: String,
+  stripeSessionId: String,
+  email: {
+    type: String,
+    required: true
+  },
+  status: {
+    type: String,
+    // Fix: Add 'paid' as a valid enum value
+    enum: ['pending', 'processing', 'completed', 'cancelled', 'refunded', 'paid'],
+    default: 'pending'
+  },
+  paymentStatus: {
+    type: String,
+    enum: ['pending', 'paid', 'failed', 'refunded'],
+    default: 'pending'
+  },
+  provider: {
+    type: String,
+    enum: ['shopify', 'printful', 'manual'],
+    default: 'shopify'
   },
   items: [OrderItemSchema],
-  shippingAddress: { type: ShippingAddressSchema, required: true },
-  status: { 
-    type: String, 
-    required: true, 
-    default: 'pending',
-    enum: ['pending', 'processing', 'confirmed', 'shipped', 'delivered', 'cancelled']
+  shippingAddress: ShippingAddressSchema,
+  createdAt: {
+    type: Date,
+    default: Date.now
   },
-  // Add default empty array for statusHistory
-  statusHistory: {
-    type: [StatusHistoryEntrySchema],
-    default: [] // Set default empty array here instead of in pre-save hook
-  },
-  createdAt: { type: Date, default: Date.now },
-  updatedAt: { type: Date },
-  shopifyId: { type: String },
-  printfulId: { type: String },
+  updatedAt: Date
 });
 
-// Simplify the pre-save middleware to avoid manual array initialization
-OrderSchema.pre('save', function(next) {
-  if (this.isModified('status')) {
-    // Just push to the array - no need to check or initialize since it has a default
-    this.statusHistory.push({
-      status: this.status,
-      timestamp: new Date(),
-    });
-  }
-  next();
-});
-
-// Create model
-const Order = mongoose.models.Order || mongoose.model('Order', OrderSchema);
-
-export default Order;
+// Create and export the Order model
+export default mongoose.models.Order || mongoose.model("Order", OrderSchema);

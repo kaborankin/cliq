@@ -108,15 +108,21 @@ export const Navbar = () => {
             </button>
           </div>
 
+          {/* Logo - Updated to use Press Start 2P font to match retro theme */}
           <Link href={isDashboard ? "/dashboard" : "/"} legacyBehavior>
-            <a className="text-4xl font-extrabold text-black" style={{ fontFamily: 'monospace', fontWeight: 'bold', display: 'flex', alignItems: 'center' }}>
-              Primedep
-              <svg width="20" height="20" viewBox="0 0 20 20" fill="black" style={{ verticalAlign: 'middle', marginLeft: '2px', marginRight: '2px' }}>
+            <a className="text-3xl text-indigo-900 dark:text-white" 
+               style={{ 
+                 fontFamily: "'Press Start 2P', cursive", 
+                 display: 'flex', 
+                 alignItems: 'left',
+                 letterSpacing: '-1px' // Tighten spacing slightly for better fit
+               }}>
+              Prime<span className="text-emerald-300">dep</span>
+              <svg width="16" height="16" viewBox="0 0 20 20" fill="currentColor" className="text-emerald-300 mx-1">
                 <circle cx="3" cy="10" r="3" />
                 <rect x="6" y="9" width="8" height="2" />
                 <circle cx="17" cy="10" r="3" />
               </svg>
-              
             </a>
           </Link>
 

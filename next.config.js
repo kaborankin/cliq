@@ -48,11 +48,32 @@ const nextConfig = {
         hostname: 'imp.pxf.io',
         pathname: '/**',
       },
-    ]
+      {
+        protocol: 'https',
+        hostname: 'placehold.co',
+        pathname: '/**',
+      },
+    ],
+    dangerouslyAllowSVG: true,
+    contentSecurityPolicy: "default-src 'self'; script-src 'none'; sandbox;",
   },
   experimental: {
     optimizeCss: true,
-  }
+  },
+  // Add this section to handle webhook URLs properly
+  async headers() {
+    return [
+      {
+        // This header ensures raw bodies are preserved for webhooks
+        source: '/api/webhooks/:path*',
+        headers: [
+          { key: 'Content-Type', value: 'application/json' }
+        ],
+      },
+    ]
+  },
+  // This prevents redirects that might be causing the 308 status
+  trailingSlash: false,
 };
 
 module.exports = nextConfig;

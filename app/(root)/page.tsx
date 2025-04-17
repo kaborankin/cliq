@@ -1,172 +1,181 @@
+"use client"; // Add this directive to make it a Client Component
+
 import HeroSection from '@/components/HeroSection';
-import AnnouncementBar from '@/components/AnnouncementBar';
-import FeaturedProductsGrid from "@/components/FeaturedProductsGrid";
-import TrendingProductsGrid from "@/components/TrendingProductsGrid";
-import { getFeaturedProducts } from "@/actions/getFeaturedProducts";
-import { getTrendingProducts } from "@/actions/getTrendingProducts";
-import FallbackImage from '@/components/FallbackImage';
+import Image from 'next/image';
+import Link from 'next/link';
+import { motion } from 'framer-motion';
+import { Gamepad2, Rss, Sparkles } from 'lucide-react';
+import { useState } from 'react';
 
-export const dynamic = 'force-dynamic';
+export const dynamic = 'force-dynamic'; 
 
-export default async function Home() {
-  const featuredProducts = await getFeaturedProducts();
-  const trendingProducts = await getTrendingProducts();
+const retroCartridges = [
+  {
+    id: '1',
+    title: "Pokemon  Ruby",
+    description: "Classic monster-catching adventure.",
+    image: "/images/cartridge-red.png",
+    fallbackImage: "https://placehold.co/300x200/f87171/4a044e?text=Pixelmon+Red",
+    price: "7.99",
+    slug: "/products/pixelmon-red",
+    color: "bg-red-500",
+  },
+  {
+    id: '2',
+    title: "Pokemon Sapphire",
+    description: "Gotta catch 'em all, the blue way!",
+    image: "/images/cartridge-blue.png",
+    fallbackImage: "https://placehold.co/300x200/60a5fa/1e1b4b?text=Pixelmon+Blue",
+    price: "7.99",
+    slug: "/products/pixelmon-blue",
+    color: "bg-blue-500",
+  },
+  {
+    id: '3',
+    title: "Pokemon Emerald",
+    description: "An epic 8-bit journey.",
+    image: "/images/cartridge-green.png",
+    fallbackImage: "https://placehold.co/300x200/4ade80/064e3b?text=Zelda+Pixel",
+    price: "7.99",
+    slug: "/products/zelda-pixel-quest",
+    color: "bg-green-500",
+  },
+   {
+    id: '4',
+    title: "Pokemon Yellow",
+    description: "Jump and run in classic style.",
+    image: "/images/cartridge-yellow.png",
+    fallbackImage: "https://placehold.co/300x200/facc15/78350f?text=Marioland",
+    price: "11.50",
+    slug: "/products/super-marioland-retro",
+    color: "bg-yellow-500",
+  },
+];
 
-  // Define the sale product with a more reliable image URL
-  const saleProduct = {
-    name: "Doorway Pull Up Bar",
-    imageUrl: "/images/pullup-bar.jpg", // Changed to a local image path
-    fallbackImage: "https://placehold.co/500x500/e2e8f0/1e293b?text=Pull+Up+Bar", // Fallback placeholder
-    description:
-      "Transform your doorway into a personal fitness station with our versatile pull-up bar! Strengthen and tone your muscles from the comfort of your home. Easy to install and built to last.",
-    price: "49.29",
-    salePrice: "39.43",
-    discountPercent: "20",
-    link: "/products/indoor-door-frame-pull-up-bar",
+export default function Home() {
+  const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
+
+  const handleImageError = (id: string) => {
+    setFailedImages(prev => ({
+      ...prev,
+      [id]: true
+    }));
   };
 
   return (
     <>
-      <AnnouncementBar />
-      <main>
+      <main className="bg-yellow-50 text-indigo-900">
         <HeroSection />
 
-          {/* trending Products */}
-          <section className="section_container py-16 bg-gray-50">
-          <div className="container mx-auto px-4">
-            <h2 className="text-3xl font-bold mb-8 text-center">Trending Collection</h2>
-            <TrendingProductsGrid products={trendingProducts} /> 
-          </div>
-        </section>
-      
-
-        {/* Enhanced USP Section */}
-        <section className="bg-primary text-white py-16">
-          <div className="container mx-auto px-4 grid grid-cols-1 md:grid-cols-3 gap-8 text-center">
-            {[
-              { title: 'Free Shipping', desc: 'On orders over £50', icon: 'truck' },
-              { title: 'Secure Payment', desc: '100% secure checkout', icon: 'lock' },
-              { title: 'Easy Returns', desc: '30-day return policy', icon: 'rotate-left' },
-            ].map((usp, i) => (
-              <div key={i} className="p-6 rounded-lg shadow-md hover:shadow-xl transition-shadow duration-300">
-                {/* Icon Placeholder - Replace with actual icon components */}
-                <div className="text-4xl mb-4 text-white opacity-75">
-                  {usp.icon === 'truck' && '🚚'}
-                  {usp.icon === 'lock' && '🔒'}
-                  {usp.icon === 'rotate-left' && '🔄'}
-                </div>
-                <h3 className="text-xl font-bold mb-2">{usp.title}</h3>
-                <p className="text-gray-100">{usp.desc}</p>
-              </div>
+        <section className="py-16 px-4 container mx-auto">
+          <h2 className="text-3xl md:text-4xl text-center mb-12" style={{ fontFamily: "'Press Start 2P', cursive" }}>
+            Featured Games
+            
+          </h2>
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-8">
+            {retroCartridges.map((cartridge, index) => (
+              <motion.div
+                key={cartridge.id}
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: index * 0.1 }}
+                whileHover={{ scale: 1.05, y: -5, boxShadow: "0px 10px 20px rgba(49, 46, 129, 0.3)" }}
+                className="group"
+              >
+                <Link href={cartridge.slug} className="block">
+                  <div className={`border-4 border-indigo-900 rounded-lg overflow-hidden shadow-lg h-full flex flex-col ${cartridge.color.replace('bg-', 'bg-opacity-20')} hover:border-emerald-500 transition-colors`}>
+                     <div className={`${cartridge.color} h-10 flex items-center justify-center text-white font-bold text-xs`}>
+                       {cartridge.title.split(' ')[0]}
+                     </div>
+                     <div className="relative h-48 bg-slate-100 p-4 flex items-center justify-center">
+                       <Image
+                         src={failedImages[cartridge.id] ? cartridge.fallbackImage : cartridge.image}
+                         alt={cartridge.title}
+                         width={150}
+                         height={100}
+                         className="object-contain max-h-full max-w-full transition-transform duration-300 group-hover:scale-110"
+                         onError={() => handleImageError(cartridge.id)}
+                       />
+                     </div>
+                     <div className="p-4 flex flex-col flex-grow bg-white">
+                       <h3 className="text-sm mb-2 uppercase text-center text-indigo-900" style={{ fontFamily: "'Press Start 2P', cursive" }}>
+                         {cartridge.title}
+                       </h3>
+                       <p className="text-xs text-slate-600 mb-3 flex-grow text-center" style={{ fontFamily: "'VT323', monospace" }}>
+                         {cartridge.description}
+                       </p>
+                       <p className="text-lg text-emerald-600 font-bold text-center" style={{ fontFamily: "'VT323', monospace" }}>
+                         £{cartridge.price}
+                       </p>
+                     </div>
+                  </div>
+                </Link>
+              </motion.div>
             ))}
           </div>
-        </section>
-          
-         {/* Featured Products */}
-         <section className="section_container py-16 bg-gray-50">
-          <div className="container mx-auto px-4">
-            <h2 className="text-3xl font-bold mb-8 text-center">Featured Collection</h2>
-            <FeaturedProductsGrid products={featuredProducts} /> 
-          </div>
-        </section>
-
-        {/* Sale Offer Section - Updated with banner */}
-        <section className="bg-gray-50 py-16 relative">
-          {/* Red banner across the top */}
-          <div className="absolute top-0 left-0 w-full bg-red-600 text-white py-3 text-center">
-            <div className="container mx-auto flex items-center justify-center">
-              <div className="transform -rotate-12 bg-yellow-400 text-red-600 font-bold py-1 px-4 rounded-full ml-4 absolute">
-                {saleProduct.discountPercent}% OFF
-              </div>
-              <h2 className="text-2xl font-bold">FLASH SALE TODAY!</h2>
-              <div className="ml-2 bg-white text-red-600 text-sm font-bold py-1 px-3 rounded-full animate-pulse">
-                Limited Time Only
-              </div>
+           <div className="text-center mt-12">
+              <Link
+                href="/collections"
+                className="btn-pixel bg-primary text-primary-foreground hover:bg-emerald-700"
+              >
+                View All Collections
+              </Link>
             </div>
-          </div>
-
-          <div className="container mx-auto px-4 pt-16">
-            {/* Sale content card */}
-            <div className="bg-white rounded-lg shadow-lg overflow-hidden border border-red-100">
-              <div className="md:flex">
-                {/* Image Section with error handling */}
-                <div className="md:w-1/2 p-6">
-                  <div className="relative">
-                    <FallbackImage
-                      src={saleProduct.imageUrl}
-                      fallbackSrc={saleProduct.fallbackImage}
-                      alt={saleProduct.name}
-                      width={500}
-                      height={500}
-                      className="rounded-lg shadow-md object-cover mx-auto"
-                    />
-                    <div className="absolute top-4 right-4 bg-red-600 text-white text-xl font-bold p-3 rounded-full shadow-lg transform rotate-12">
-                      SAVE<br />£{(parseFloat(saleProduct.price) - parseFloat(saleProduct.salePrice)).toFixed(2)}
-                    </div>
-                  </div>
-                </div>
-
-                {/* Text Section */}
-                <div className="md:w-1/2 p-6 flex flex-col justify-center">
-                  <h2 className="text-3xl font-bold mb-4">{saleProduct.name}</h2>
-                  <p className="text-gray-700 mb-6">{saleProduct.description}</p>
-                  <div className="flex items-center mb-4">
-                    <span className="text-gray-500 line-through mr-3">£{saleProduct.price}</span>
-                    <span className="text-red-600 text-3xl font-bold">£{saleProduct.salePrice}</span>
-                  </div>
-                  <a
-                    href={saleProduct.link}
-                    className="bg-red-600 hover:bg-red-700 text-white py-3 px-6 rounded-md transition-colors duration-300 inline-block text-center font-bold"
-                  >
-                    Shop Now - Limited Stock!
-                  </a>
-                  <p className="text-sm text-gray-500 mt-2">* Free shipping on this product</p>
-                </div>
-              </div>
-            </div>
-          </div>
         </section>
 
-        {/* Newsletter and Contact section */}
-        <section className="container mx-auto px-4 my-16">
-          <div className="bg-gray-100 rounded-lg shadow-xl overflow-hidden">
-            <div className="md:flex">
-              <div className="md:w-1/2 p-8">
-                <h2 className="text-3xl font-bold text-gray-800 mb-4">
-                  Stay Connected
-                </h2>
-                <p className="text-gray-700 mb-6">
-                  Subscribe to our newsletter for exclusive deals and the
-                  latest updates.
-                </p>
-                <form className="flex flex-col sm:flex-row">
-                  <input
-                    type="email"
-                    placeholder="Enter your email"
-                    className="p-3 rounded-l-md focus:outline-none text-gray-700 flex-grow"
-                  />
-                  <button
-                    type="submit"
-                    className="bg-primary text-white p-3 rounded-r-md hover:bg-primary-dark focus:outline-none"
-                  >
-                    Subscribe
-                  </button>
-                </form>
-              </div>
-              <div className="md:w-1/2 p-8 bg-primary text-white">
-                <h2 className="text-3xl font-bold mb-4">Contact Us</h2>
-                <p className="mb-6">
-                  We&apos;re here to help! Reach out with any questions or
-                  feedback.
-                </p>
-                <a
-                  href="/about"
-                  className="inline-block bg-white text-primary font-semibold py-3 px-6 rounded-md hover:bg-gray-100 transition-colors duration-300"
+        <section className="py-16 bg-indigo-900 text-yellow-100 px-4">
+          <div className="container mx-auto text-center">
+            <h2 className="text-3xl md:text-4xl mb-4 text-emerald-400" style={{ fontFamily: "'Press Start 2P', cursive" }}>
+              Why Go Retro?
+            </h2>
+            <p className="text-xl mb-12 max-w-3xl mx-auto" style={{ fontFamily: "'VT323', monospace" }}>
+              Rediscover the magic of classic gaming. Simple, challenging, and endlessly fun. It&apos;s nostalgia you can hold in your hand.
+            </p>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+              {[
+                { title: 'Pure Gameplay', desc: 'No distractions, just pure pixel-perfect fun.', icon: <Gamepad2 size={48} className="mx-auto mb-4 text-emerald-400" /> },
+                { title: 'Collectible Treasures', desc: 'Own a piece of gaming history.', icon: <Sparkles size={48} className="mx-auto mb-4 text-emerald-400" /> },
+                { title: 'Techy Nostalgia', desc: 'The iconic designs that started it all.', icon: <Rss size={48} className="mx-auto mb-4 text-emerald-400" /> },
+              ].map((feature, i) => (
+                <motion.div
+                  key={i}
+                  initial={{ opacity: 0, scale: 0.9 }}
+                  whileInView={{ opacity: 1, scale: 1 }}
+                  viewport={{ once: true, amount: 0.5 }}
+                  transition={{ delay: i * 0.15 }}
+                  className="p-6 border-2 border-emerald-400 rounded-md bg-indigo-800 hover:bg-indigo-700 transition-colors"
                 >
-                  Contact Us
-                </a>
-              </div>
+                  {feature.icon}
+                  <h3 className="text-lg mb-2 text-yellow-100" style={{ fontFamily: "'Press Start 2P', cursive" }}>{feature.title}</h3>
+                  <p className="text-md text-yellow-200" style={{ fontFamily: "'VT323', monospace" }}>{feature.desc}</p>
+                </motion.div>
+              ))}
             </div>
+          </div>
+        </section>
+
+        <section className="container mx-auto px-4 my-16">
+          <div className="bg-white border-4 border-indigo-900 rounded-lg shadow-xl overflow-hidden p-8 md:p-12 text-center">
+            <h2 className="text-3xl text-emerald-600 mb-4" style={{ fontFamily: "'Press Start 2P', cursive" }}>
+              Stay in the Loop, Playa!
+            </h2>
+            <p className="text-lg text-indigo-800 mb-8 max-w-xl mx-auto" style={{ fontFamily: "'VT323', monospace" }}>
+              Get updates on new arrivals, exclusive retro drops, and special offers delivered straight to your inbox.
+            </p>
+            <form className="flex flex-col sm:flex-row max-w-lg mx-auto gap-2">
+              <input
+                type="email"
+                placeholder="Enter your email..."
+                className="input-pixel flex-grow"
+                required
+              />
+              <button
+                type="submit"
+                className="btn-pixel bg-accent text-accent-foreground hover:bg-pink-700"
+              >
+                Subscribe
+              </button>
+            </form>
           </div>
         </section>
       </main>

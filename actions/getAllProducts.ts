@@ -2,13 +2,15 @@
 "use server";
 
 import { Product, SyncVariant } from "@/types/Product";
-import { fetchWithRevalidate } from '@/lib/fetchWithRevalidate';
+// import { fetchWithRevalidate } from '@/lib/fetchWithRevalidate'; // Commented out if only used for Printful
 import { handleApiError, withRetry } from '@/lib/utils/apiUtils';
 import CustomDescription from "@/models/customDescription";
 import dbConnect from "@/lib/dbConnect";
-import getProducts from './getProducts'; // Import Printful products
+// import getProducts from './getProducts'; // Commented out Printful products import
 import { getShopifyProducts } from './getShopifyProducts'; // Import Shopify products
 
+// Commented out Printful specific types
+/*
 interface PrintfulApiProduct {
     id: number;
     external_id: string;
@@ -22,7 +24,6 @@ interface PrintfulApiProduct {
     external_variant_id?: string;
     retail_price?: string;
     sync_variants?: SyncVariant[];
-
 }
 
 interface PrintfulCategory {
@@ -34,7 +35,9 @@ interface PrintfulCategory {
     size?: string;
     slug?: string;
 }
+*/
 
+// Keep isEnrichedProduct as it might still be useful for validation
 function isEnrichedProduct(p: unknown): p is Product {
   if (!p || typeof p !== 'object') return false;
   const product = p as any;
@@ -58,91 +61,30 @@ function isEnrichedProduct(p: unknown): p is Product {
   );
 }
 
+// Commented out the entire Printful transformation function
+/*
 async function transformPrintfulProducts(rawProducts: PrintfulApiProduct[]): Promise<Product[]> {
-  const API_KEY = process.env.PRINTFUL_API_KEY;
-  const API_URL = 'https://api.printful.com';
-
-  return await Promise.all(
-      rawProducts.map(async (raw: PrintfulApiProduct) => {
-      // Fetch variants for each product
-      const variantRes = await fetchWithRevalidate(`${API_URL}/store/products/${raw.id}`, {
-          method: "GET",
-          headers: {
-              Authorization: `Bearer ${API_KEY}`,
-              "Content-Type": "application/json",
-          }
-      });
-
-      const variantData = await variantRes.json() as { result: { sync_variants: SyncVariant[] } };
-      const sync_variants = variantData.result.sync_variants || [];
-
-      // Extract category information from the first variant (if available)
-      const firstVariant = sync_variants.length > 0 ? sync_variants[0] : null;
-      const categoryInfo = firstVariant
-          ? {
-              id: firstVariant.main_category_id || 0,
-              title: firstVariant.product.name,
-              parent_id: 0,               // default value (update as needed)
-              image_url: '',              // default empty string
-              slug: firstVariant.product.name.toLowerCase().replace(/\s+/g, '-')
-          }
-          : { 
-              id: 0, 
-              title: "Uncategorized",
-              parent_id: 0,
-              image_url: '',
-              slug: 'uncategorized'
-          };
-
-      return {
-          id: raw.id,  // changed from String(raw.id) to raw.id (number)
-          external_id: raw.external_id,
-          description: raw.description || '',
-          name: raw.name,
-          variants: raw.variants || 0,
-          synced: raw.synced || 0,
-          thumbnail: raw.thumbnail_url || '',
-          is_ignored: raw.is_ignored || false,
-          sync_product: {
-          id: raw.id,
-          external_id: raw.external_id,
-          name: raw.name,
-          synced: raw.synced || 0,
-          thumbnail_url: raw.thumbnail_url || '',
-          is_ignored: raw.is_ignored || false
-          },
-          sync_variants,
-          quantity: 0,
-          size: '',
-          variant_id: raw.variant_id || 0,
-          external_variant_id: raw.external_variant_id || '',
-          // Always convert the price (from raw.retail_price if available) to pounds by dividing by 100
-          price: sync_variants[0]?.retail_price || '0',
-          isInStock: true,
-          printful_id: String(raw.id),
-          categorySlug: raw.name.toLowerCase().replace(/\s+/g, '-'),
-           printful_category: categoryInfo || { id: 0, title: "Uncategorized", parent_id: 0, image_url:"",slug:"" }
-      };
-      })
-  );
+  // ... (entire function content) ...
 }
+*/
 
 export async function getAllProducts(): Promise<Product[]> {
     await dbConnect();
     try {
-        console.log('Starting getAllProducts function');
+        console.log('Starting getAllProducts function (Shopify only)');
 
-        // Fetch Printful products
-        const printfulProducts = await transformPrintfulProducts(await getProducts());
-        console.log(`Fetched ${printfulProducts.length} Printful products`);
+        // Commented out Printful fetching
+        // const printfulProducts = await transformPrintfulProducts(await getProducts());
+        // console.log(`Fetched ${printfulProducts.length} Printful products`);
 
         // Fetch Shopify products
         const shopifyProducts = await getShopifyProducts();
         console.log(`Fetched ${shopifyProducts.length} Shopify products`);
 
-        // Combine Printful and Shopify products
-        const allProducts = [...printfulProducts, ...shopifyProducts];
-        console.log(`Combined total products: ${allProducts.length}`);
+        // Combine Printful and Shopify products - Now only Shopify
+        // const allProducts = [...printfulProducts, ...shopifyProducts];
+        const allProducts = [...shopifyProducts]; // Use only Shopify products
+        console.log(`Total products (Shopify only): ${allProducts.length}`);
 
         const customDescriptions = await CustomDescription.find().lean();
         const descriptionsMap = new Map(
@@ -150,9 +92,11 @@ export async function getAllProducts(): Promise<Product[]> {
         );
 
         const finalProducts = allProducts.map(product => {
+            // Ensure product.id is treated as a string for map lookup if necessary
+            const productIdString = String(product.id); // Or product.external_id if that's the key
             return {
                 ...product,
-                customDescription: descriptionsMap.get(String(product.id)) || "",
+                customDescription: descriptionsMap.get(productIdString) || "",
             };
         });
 
@@ -161,7 +105,7 @@ export async function getAllProducts(): Promise<Product[]> {
     } catch (error) {
         console.error('Error in getAllProducts:', error);
         handleApiError(error, 'Error in getAllProducts');
-        throw error;
+        throw error; // Re-throw error after logging
     }
 }
 

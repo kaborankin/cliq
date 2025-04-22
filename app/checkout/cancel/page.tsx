@@ -29,10 +29,10 @@ export default function CancelPage() {
               Continue Shopping
             </button>
             <button
-              onClick={() => router.push('/cart')}
+              onClick={() => router.push('/collections')}
               className="w-full bg-gray-200 dark:bg-gray-700 text-gray-800 dark:text-white py-2 px-4 rounded hover:bg-gray-300 dark:hover:bg-gray-600 transition-colors"
             >
-              Return to Cart
+              Return to Shop
             </button>
           </div>
         </div>

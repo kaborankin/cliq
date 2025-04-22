@@ -27,9 +27,8 @@ const ADMIN_EMAIL = "support@primedep.com";
 
 export async function POST(req: NextRequest) {
   try {
-    // Clone the request before reading the body - Removed as reqClone is unused
-    // const reqClone = req.clone();
-
+    console.log("🔔 Webhook received at:", new Date().toISOString());
+    
     await dbConnect();
 
     // Log the full URL that received this request to help with debugging
@@ -166,13 +165,42 @@ export async function POST(req: NextRequest) {
           };
         }
         
+        // Ensure all prices are properly formatted and never undefined
+        const formatPrice = (price: string | number | undefined): string => {
+          if (price === undefined || price === null) {
+            console.warn('Undefined or null price encountered, defaulting to 0');
+            return '0.00'; // Default to zero if undefined
+          }
+          
+          // Convert to number if it's a string
+          const numericPrice = typeof price === 'string' ? parseFloat(price) : price;
+          
+          // Check if it's a valid number
+          if (isNaN(numericPrice)) {
+            console.warn(`Invalid price format encountered: ${price}, defaulting to 0`);
+            return '0.00';
+          }
+          
+          // Format to 2 decimal places
+          return numericPrice.toFixed(2);
+        };
+
         // Calculate order total
         // Add type 'number' to the 'sum' parameter
         const totalAmount = order.items.reduce((sum: number, item: SimpleOrderItem) => {
-          // Ensure item.price is treated correctly, assuming it might be string or number
-          const price = parseFloat(String(item.price || '0'));
-          const quantity = Number(item.quantity || 0);
-          return sum + (price * quantity);
+          try {
+            // Parse the price safely, default to 0 if invalid
+            const price = typeof item.price === 'string' ? parseFloat(item.price) : 
+                          typeof item.price === 'number' ? item.price : 0;
+            
+            // Ensure quantity is a number
+            const quantity = Number(item.quantity || 0);
+            
+            return sum + (isNaN(price) ? 0 : price * quantity);
+          } catch (err) {
+            console.error(`Error calculating item total for ${item.name}:`, err);
+            return sum; // Skip this item if there's an error
+          }
         }, 0);
         
         // Assume all items are Shopify items since Printful/routing is removed
@@ -183,7 +211,26 @@ export async function POST(req: NextRequest) {
 
         // Create shopify order only if there are Shopify items
         if (shopifyItems.length > 0) {
-          console.log('🛍️ Creating Shopify order for Shopify items...');
+          console.log('🛍️ Creating Shopify order with data:', JSON.stringify({
+            email: session.customer_details?.email || order.email || 'customer@example.com',
+            lineItemCount: shopifyItems.length,
+            // Don't log sensitive data like full address
+            hasShippingAddress: !!order.shippingAddress,
+            totalPrice: formatPrice(shopifyItems.reduce((sum: number, item: SimpleOrderItem) => {
+              const price = typeof item.price === 'string' ? parseFloat(item.price || '0') : (item.price || 0);
+              const quantity = Number(item.quantity || 0);
+              return sum + (price * quantity);
+            }, 0))
+          }));
+          
+          // Calculate the total price without formatting first
+          const totalPriceValue = shopifyItems.reduce((sum: number, item: SimpleOrderItem) => {
+            const price = typeof item.price === 'string' ? parseFloat(item.price || '0') : 
+                          (item.price || 0);
+            const quantity = Number(item.quantity || 0);
+            return sum + (price * quantity);
+          }, 0);
+
           try {
             const shopifyOrderData = await createShopifyOrder({
               email: session.customer_details?.email || order.email || 'customer@example.com',
@@ -191,26 +238,29 @@ export async function POST(req: NextRequest) {
               lineItems: shopifyItems.map((item: SimpleOrderItem) => ({
                 variantId: item.external_variant_id || String(item.variant_id), // Use external_variant_id if available
                 quantity: item.quantity,
-                price: item.price, // Assuming price is already correct
-                name: item.name, // Assuming name exists
+                price: formatPrice(item.price), // Format price to ensure it's never undefined
+                name: item.name || 'Product', // Provide default name if undefined
               })),
               shippingAddress: order.shippingAddress,
               financialStatus: "paid",
-              // Use the defined SimpleOrderItem type or the type from the Order model
-              // Add type 'number' to the 'sum' parameter here as well
-              totalPrice: shopifyItems.reduce((sum: number, item: SimpleOrderItem) =>
-                sum + (parseFloat(String(item.price || '0')) * Number(item.quantity || 0)), 0),
+              // Pass the numeric value directly to fix type mismatch
+              totalPrice: totalPriceValue,
               tags: ["stripe", `stripe_session_${session.id}`],
               note: `Order from website. Order ID: ${orderId}`
             });
 
-            console.log(`✅ Shopify order created: ${JSON.stringify(shopifyOrderData)}`);
+            console.log(`✅ Shopify order created successfully: ${shopifyOrderData.order?.id}, Order Number: ${shopifyOrderData.order?.name}`);
 
             // Save Shopify order info
-            order.shopifyOrderId = shopifyOrderData.orderId;
-            order.shopifyOrderNumber = shopifyOrderData.orderNumber;
+            order.shopifyOrderId = shopifyOrderData.order?.id;
+            order.shopifyOrderNumber = shopifyOrderData.order?.name;
           } catch (shopifyError) {
             console.error('❌ Shopify order creation failed:', shopifyError);
+            // Log more details about the error
+            if (shopifyError instanceof Error) {
+              console.error('Error message:', shopifyError.message);
+              console.error('Error stack:', shopifyError.stack);
+            }
             // Continue execution - don't re-throw
           }
         } else {

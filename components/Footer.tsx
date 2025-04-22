@@ -71,8 +71,8 @@ const Footer = () => {
 
 
     const socialLinks = {
-        facebook: "https://www.facebook.com/cliqsaver",
-        instagram: "https://www.instagram.com/cliqsaver",
+        facebook: "https://www.facebook.com/primedep",
+        instagram: "https://www.instagram.com/primedepshop",
         tiktok: "https://www.tiktok.com/@primedepinfo"
     }
 

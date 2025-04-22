@@ -2,78 +2,65 @@
 const nextConfig = {
   reactStrictMode: true,
   images: {
+    // Replace deprecated 'domains' with 'remotePatterns'
     remotePatterns: [
       {
         protocol: 'https',
-        hostname: 'files.cdn.printful.com',
-        pathname: '/**',
-      },
-      {
-        protocol: 'https',
-        hostname: 's3.printful.com',
-        pathname: '/**',
-      },
-      {
-        protocol: 'https',
-        hostname: 's3-printful.stage.printful.dev',
-        pathname: '/**',
-      },
-      {
-        protocol: 'https',
-        hostname: 'images-api.printify.com',
-        pathname: '/**',
-      },
-      {
-        protocol: 'https',
-        hostname: 'cdn.sanity.io',
-        pathname: '/**',
-      },
-      {
-        protocol: 'https',
-        hostname: 'a.impactradius-go.com',
-        pathname: '/**',
-      },
-      {
-        protocol: 'https',
-        hostname: 'www.800florals.com',
-        pathname: '/**',
-      },
-      {
-        protocol: 'https',
         hostname: 'cdn.shopify.com',
-        pathname: '/**',
-      },
-      {
-        protocol: 'https',
-        hostname: 'imp.pxf.io',
-        pathname: '/**',
       },
       {
         protocol: 'https',
         hostname: 'placehold.co',
-        pathname: '/**',
+      },
+      {
+        protocol: 'https',
+        hostname: 'picsum.photos',
       },
     ],
-    dangerouslyAllowSVG: true,
-    contentSecurityPolicy: "default-src 'self'; script-src 'none'; sandbox;",
+    formats: ['image/webp'], // Prefer WebP format for better compression
+    deviceSizes: [640, 750, 828, 1080, 1200, 1920, 2048], // Optimize responsive image sizes
+    imageSizes: [16, 32, 48, 64, 96, 128, 256, 384], 
   },
+  // Fix the experimental section - serverActions configuration
   experimental: {
-    optimizeCss: true,
+    serverActions: {
+      // Instead of just 'true', use an object as required
+      allowedOrigins: ["localhost:3000", process.env.NEXT_PUBLIC_APP_URL],
+      bodySizeLimit: '2mb', // Limit request size to prevent abuse
+    },
   },
-  // Add this section to handle webhook URLs properly
+  // Add security headers
   async headers() {
     return [
       {
-        // This header ensures raw bodies are preserved for webhooks
-        source: '/api/webhooks/:path*',
+        source: '/(.*)',
         headers: [
-          { key: 'Content-Type', value: 'application/json' }
+          {
+            key: 'X-Content-Type-Options',
+            value: 'nosniff',
+          },
+          {
+            key: 'X-Frame-Options',
+            value: 'DENY',
+          },
+          {
+            key: 'X-XSS-Protection',
+            value: '1; mode=block',
+          },
+          {
+            key: 'Referrer-Policy',
+            value: 'strict-origin-when-cross-origin',
+          },
         ],
       },
-    ]
+    ];
   },
-  // This prevents redirects that might be causing the 308 status
-  trailingSlash: false,
+  // Optimize output for production
+  compiler: {
+    removeConsole: process.env.NODE_ENV === 'production' ? {
+      exclude: ['error', 'warn'],
+    } : false,
+  }
 };
 
 module.exports = nextConfig;

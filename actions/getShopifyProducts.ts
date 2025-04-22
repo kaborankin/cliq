@@ -38,6 +38,15 @@ async function fetchShopifyProducts(): Promise<any[]> {
                   featuredImage {
                     url
                   }
+                  # Fetch multiple images (e.g., first 10)
+                  images(first: 10) {
+                    edges {
+                      node {
+                        url
+                        altText # Optional: for better alt text
+                      }
+                    }
+                  }
                   priceRange {
                     minVariantPrice {
                       amount
@@ -83,46 +92,76 @@ export async function getShopifyProducts(): Promise<Product[]> {
     const shopifyProducts = await fetchShopifyProducts();
     console.log(`Successfully fetched ${shopifyProducts.length} Shopify products`);
     
-    return shopifyProducts.map(p => ({
-      id: parseInt(p.id.split('/').pop() || '0'),
-      external_id: p.handle,
-      name: p.title,
-      description: p.description || '',
-      variants: p.variants?.edges?.length || 0,
-      synced: 1,
-      thumbnail: processShopifyImage(p.featuredImage?.url) || '',
-      is_ignored: false,
-      sync_product: {
-        id: parseInt(p.id.split('/').pop() || '0'),
+    return shopifyProducts.map(p => {
+      // Extract image URLs from the images connection
+      const imageUrls = p.images?.edges?.map((edge: any) => processShopifyImage(edge.node.url)) || [];
+      const featuredImageUrl = processShopifyImage(p.featuredImage?.url) || '';
+
+      return {
+        id: parseInt(p.id.split('/').pop() || '0'), // Consider changing Product.id to string
         external_id: p.handle,
         name: p.title,
+        description: p.description || '',
+        variants: p.variants?.edges?.length || 0,
         synced: 1,
-        thumbnail_url: processShopifyImage(p.featuredImage?.url) || '',
-        is_ignored: false
-      },
-      sync_variants: p.variants?.edges?.map((edge: any) => ({
-        variant_id: parseInt(edge.node.id.split('/').pop() || '0'),
-        external_id: edge.node.id,
-        retail_price: edge.node.price.amount,
-        currency: edge.node.price.currencyCode,
-        size: edge.node.title
-      })) || [],
-      quantity: 0,
-      size: '',
-      variant_id: 0,
-      external_variant_id: '',
-      price: p.priceRange?.minVariantPrice?.amount || '0',
-      isInStock: true,
-      printful_id: p.id,
-      categorySlug: p.handle,
-      printful_category: { 
-        id: 0, 
-        title: "Shopify", 
-        parent_id: 0, 
-        image_url: "", 
-        slug: p.handle 
-      }
-    }));
+        thumbnail: featuredImageUrl, // Use processed featured image as thumbnail
+        images: imageUrls.length > 0 ? imageUrls : [featuredImageUrl].filter(img => !!img), // Assign the array of image URLs
+        is_ignored: false,
+        sync_product: {
+          id: parseInt(p.id.split('/').pop() || '0'),
+          external_id: p.handle,
+          name: p.title,
+          synced: 1,
+          thumbnail_url: featuredImageUrl,
+          is_ignored: false,
+          images: imageUrls.length > 0 ? imageUrls : [featuredImageUrl].filter(img => !!img), // Also add to sync_product if needed
+        },
+        sync_variants: p.variants?.edges?.map((edge: any) => ({
+          variant_id: parseInt(edge.node.id.split('/').pop() || '0'), // Consider changing variant_id to string
+          external_id: edge.node.id, // Shopify variant GID
+          retail_price: edge.node.price.amount,
+          currency: edge.node.price.currencyCode,
+          size: edge.node.title, // Or map selected options if needed
+          // Ensure other required SyncVariant fields have defaults
+          id: parseInt(edge.node.id.split('/').pop() || '0'),
+          sync_product_id: parseInt(p.id.split('/').pop() || '0'),
+          name: edge.node.title,
+          synced: true,
+          main_category_id: null,
+          warehouse_product_variantid: null,
+          sku: edge.node.sku || '', // Add SKU if available/needed
+          product: { // Simplified product info for variant
+             variant_id: parseInt(edge.node.id.split('/').pop() || '0'),
+             product_id: parseInt(p.id.split('/').pop() || '0'),
+             name: p.title,
+          },
+          files: [], // Default empty array
+          options: [], // Default empty array
+          color: '', // Default empty string
+          availability_status: 'in_stock', // Assuming available if fetched
+          printFileId: null,
+        })) || [],
+        // Default values for fields potentially not directly from Shopify product
+        quantity: 0,
+        size: '', // Should be derived from selected variant later
+        variant_id: 0, // Should be derived from selected variant later
+        external_variant_id: '', // Should be derived from selected variant later
+        price: p.priceRange?.minVariantPrice?.amount || '0', // Base price
+        isInStock: true, // Or derive from `availableForSale` if fetched
+        printful_id: p.id, // Using Shopify GID here, might need adjustment if mixing Printful
+        categorySlug: p.handle, // Using handle as slug, adjust if needed
+        printful_category: { // Default category info
+          id: 0,
+          title: "Shopify",
+          parent_id: 0,
+          image_url: "",
+          slug: p.handle
+        },
+        provider: 'shopify', // Set provider
+        shopifyHandle: p.handle, // Set Shopify handle
+        featuredImage: { url: featuredImageUrl }, // Keep featured image object
+      };
+    });
   } catch (error) {
     handleApiError(error, 'Error in getShopifyProducts');
     return [];

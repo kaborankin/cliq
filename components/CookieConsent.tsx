@@ -21,15 +21,23 @@ const CookieConsent: React.FC = () => {
   
   // Initialize state on component mount, not during SSR
   useEffect(() => {
-    // Check if consent was already given, if not show the banner
-    try {
-      const hasConsented = localStorage.getItem(COOKIE_CONSENT_KEY) === 'true';
-      setShowConsent(!hasConsented);
-    } catch (storageError) {
-      console.error('LocalStorage error:', storageError);
-      // If localStorage access fails, show the banner anyway
-      setShowConsent(true);
-    }
+    // Short timeout to ensure localStorage is available
+    const timer = setTimeout(() => {
+      try {
+        // Get the consent value directly from localStorage
+        const consentValue = localStorage.getItem(COOKIE_CONSENT_KEY);
+        console.log('Cookie consent value:', consentValue);
+        
+        // Show banner only if consent value doesn't exist
+        setShowConsent(consentValue === null);
+      } catch (storageError) {
+        console.error('LocalStorage error:', storageError);
+        // If localStorage access fails, show the banner anyway
+        setShowConsent(true);
+      }
+    }, 500); // Short delay to ensure DOM is ready
+    
+    return () => clearTimeout(timer);
   }, []);
 
   const acceptCookies = () => {
@@ -45,7 +53,7 @@ const CookieConsent: React.FC = () => {
         }
       }
     } catch (storageError) {
-      console.error('LocalStorage error:', storageError);
+      console.error('LocalStorage error during accept:', storageError);
       setShowConsent(false);
     }
   };
@@ -63,19 +71,29 @@ const CookieConsent: React.FC = () => {
         }
       }
     } catch (storageError) {
-      console.error('LocalStorage error:', storageError);
+      console.error('LocalStorage error during reject:', storageError);
       setShowConsent(false);
     }
   };
 
+  // If not showing consent, return null (don't render anything)
   if (!showConsent) return null;
 
   return (
-    <div className="fixed bottom-0 left-0 right-0 flex items-center justify-center p-4" style={{ zIndex: 9999 }}>
+    <div 
+      className="fixed bottom-0 left-0 right-0 flex items-center justify-center p-4 z-[10000]"
+      style={{
+        // Ensure visibility over other elements
+        zIndex: 10000,
+        // Add backdrop to make it more visible
+        backdropFilter: 'blur(5px)',
+        WebkitBackdropFilter: 'blur(5px)'
+      }}
+    >
       <div className="bg-white dark:bg-gray-800 shadow-xl border border-gray-200 dark:border-gray-700 rounded-lg max-w-4xl w-full mx-auto overflow-hidden">
         <div className="p-5">
           <div className="flex flex-col sm:flex-row items-center gap-4">
-            <div className="text-sm text-gray-700 dark:text-gray-300 flex-1">
+            <div className="text-sm text-indigo-900 dark:text-indigo-200 flex-1">
               <p>
                 We use cookies to enhance your experience on our website. By continuing to browse, you agree to our{' '}
                 <Link href="/privacy" className="text-primary hover:underline">
@@ -91,13 +109,13 @@ const CookieConsent: React.FC = () => {
             <div className="flex gap-2 shrink-0">
               <button
                 onClick={acceptCookies}
-                className="bg-primary text-white px-4 py-2 rounded-md hover:bg-primary-dark transition duration-200 min-w-24"
+                className="bg-primary text-black px-4 py-2 rounded-md hover:bg-gray-300 transition duration-200 min-w-24"
               >
                 Accept
               </button>
               <button
                 onClick={rejectCookies}
-                className="bg-gray-200 text-gray-800 px-4 py-2 rounded-md hover:bg-gray-300 transition duration-200 min-w-24"
+                className="bg-gray-200 text-indigo-900 px-4 py-2 rounded-md hover:bg-gray-300 transition duration-200 min-w-24"
               >
                 Reject
               </button>

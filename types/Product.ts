@@ -109,14 +109,14 @@ export interface PrintfulCategory {
 }
 
 export interface Product {
-  id: number;
+  id: number; // Or string if Shopify IDs are used
   external_id: string;
   name: string;
   description?: string;
-  variants: number;
-  synced: number;
-  thumbnail: string;
-  is_ignored: boolean;
+  variants: number; // This might be specific to Printful, review if needed
+  synced: number; // This might be specific to Printful, review if needed
+  thumbnail: string; // Main image URL
+  is_ignored: boolean; // This might be specific to Printful, review if needed
   sync_product?: {
     id: number;
     external_id: string;
@@ -124,17 +124,19 @@ export interface Product {
     synced: number;
     thumbnail_url: string;
     is_ignored: boolean;
+    // Add images here if Printful sync_product provides them
+    images?: string[];
   };
   sync_variants: SyncVariant[];
-  quantity: number;
-  size: string;
-  variant_id: number;
-  external_variant_id: string;
-  price: string;
-  isInStock: boolean;
-  printful_id: string;
-  categorySlug: string;
-  printful_category: {
+  quantity: number; // This seems like cart-specific data, might not belong here
+  size: string; // This seems variant-specific, might not belong here
+  variant_id: number; // This seems variant-specific, might not belong here
+  external_variant_id: string; // This seems variant-specific, might not belong here
+  price: string | number; // Allow price to be string or number
+  isInStock: boolean; // This seems variant-specific, might not belong here
+  printful_id?: string; // Keep optional if mixing sources
+  categorySlug?: string; // Keep optional
+  printful_category?: { // Keep optional
     id: number;
     title: string;
     parent_id: number;
@@ -142,11 +144,13 @@ export interface Product {
     slug: string;
   };
   customDescription?: string | null;
-  // Add Shopify-specific properties here, if needed
+  // Add Shopify-specific properties here
   shopifyHandle?: string;
-  featuredImage?: {
+  featuredImage?: { // Keep for main image consistency
     url: string;
   };
+  images?: string[]; // Add this for multiple Shopify images
+  provider?: 'shopify' | 'printful'; // Add provider field
 }
 
 // Cart Types

@@ -2,149 +2,148 @@
 
 import React, { useState, useEffect } from 'react';
 import { FaTimes } from 'react-icons/fa';
-import { usePathname } from 'next/navigation';
 
-// Constants for localStorage keys
-const NEWSLETTER_DISMISSED_KEY = 'primedep-newsletter-dismissed';
-const NEWSLETTER_SUBSCRIBED_KEY = 'primedep-newsletter-subscribed';
+const NEWSLETTER_STORAGE_KEY = 'newsletter_popup_seen';
 
-const NewsletterPopup: React.FC = () => {
+export default function NewsletterPopup() {
   const [isVisible, setIsVisible] = useState(false);
   const [email, setEmail] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [success, setSuccess] = useState<string | null>(null);
-  
-  // Get current pathname to only show on homepage
-  const pathname = usePathname();
-  const isHomePage = pathname === '/';
+  const [message, setMessage] = useState<{ text: string; type: 'success' | 'error' } | null>(null);
 
   useEffect(() => {
-    // Only proceed if this is the homepage
-    if (!isHomePage) return;
-
-    // Check if user has previously dismissed or subscribed
-    // Use try-catch to handle any localStorage errors
     try {
-      const hasSubscribed = localStorage.getItem(NEWSLETTER_SUBSCRIBED_KEY) === 'true';
-      const hasDismissed = localStorage.getItem(NEWSLETTER_DISMISSED_KEY) === 'true';
-      
-      // Only show popup if user hasn't subscribed or dismissed it
-      if (!hasSubscribed && !hasDismissed) {
-        // Show popup after 5 seconds of browsing
-        const timer = setTimeout(() => {
-          setIsVisible(true);
-        }, 5000);
+      // Initialize immediately, with a small delay for UI rendering
+      const timer = setTimeout(() => {
+        // Get directly from localStorage
+        const hasSeenPopup = localStorage.getItem(NEWSLETTER_STORAGE_KEY);
         
-        return () => clearTimeout(timer);
-      }
-    } catch (storageError) {
-      console.error('LocalStorage error:', storageError);
+        // Show popup faster (5 seconds) for better UX
+        if (!hasSeenPopup) {
+          console.log('Showing newsletter popup');
+          setIsVisible(true);
+        } else {
+          console.log('Newsletter popup already seen:', hasSeenPopup);
+        }
+      }, 5000); // 5 seconds delay instead of 15
+      
+      return () => clearTimeout(timer);
+    } catch (error) {
+      console.error('Error checking newsletter popup status:', error);
     }
-  }, [isHomePage]);
+  }, []);
 
   const handleClose = () => {
     setIsVisible(false);
-    // Remember that user dismissed the popup
-    localStorage.setItem(NEWSLETTER_DISMISSED_KEY, 'true');
+    // Store a flag that user has seen the popup
+    try {
+      localStorage.setItem(NEWSLETTER_STORAGE_KEY, 'true');
+    } catch (error) {
+      console.error('Error saving newsletter popup status:', error);
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
-    if (!email) {
-      setError('Please enter your email address');
+    if (!email || !email.includes('@')) {
+      setMessage({ text: 'Please enter a valid email address', type: 'error' });
       return;
     }
-
-    setError(null);
+    
     setIsSubmitting(true);
+    setMessage(null);
     
     try {
-      // This is a placeholder for actual newsletter subscription API
-      await new Promise(resolve => setTimeout(resolve, 1000));
+      // Your newsletter subscription logic
+      const response = await fetch('/api/newsletter', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ email }),
+      });
       
-      // Simulate successful subscription
-      setSuccess('Thank you for subscribing to our newsletter!');
-      localStorage.setItem(NEWSLETTER_SUBSCRIBED_KEY, 'true');
-      
-      // Close popup after 3 seconds
-      setTimeout(() => {
-        setIsVisible(false);
-      }, 3000);
-    } catch {
-      // Remove the unused parameter completely
-      setError('Failed to subscribe. Please try again later.');
+      if (response.ok) {
+        setMessage({ text: 'Thank you for subscribing!', type: 'success' });
+        // Store that user subscribed
+        localStorage.setItem(NEWSLETTER_STORAGE_KEY, 'subscribed');
+        // Auto close after success
+        setTimeout(handleClose, 3000);
+      } else {
+        const data = await response.json();
+        setMessage({ text: data.error || 'Subscription failed. Please try again.', type: 'error' });
+      }
+    } catch (err) {
+      console.error('Failed to subscribe:', err);
+      setMessage({ text: 'Subscription failed. Please try again.', type: 'error' });
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  // Don't render anything if not on homepage
-  if (!isHomePage) return null;
-  
-  // Also don't render if not visible
   if (!isVisible) return null;
 
   return (
-    <div className="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50 z-50">
-      <div className="bg-white dark:bg-gray-800 rounded-lg shadow-xl max-w-md w-full mx-4">
-        <div className="relative p-6">
-          <button 
-            onClick={handleClose}
-            className="absolute top-4 right-4 text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
-          >
-            <FaTimes size={20} />
-          </button>
-          
-          <div className="text-center mb-6">
-            <h3 className="text-2xl font-bold text-gray-900 dark:text-white mb-2">Subscribe to Our Newsletter</h3>
-            <p className="text-gray-600 dark:text-gray-400">
-              Stay updated with our latest offers, products, and fitness tips.
-            </p>
+    <div className="fixed inset-0 flex items-center justify-center z-[10000]"
+         style={{
+           backgroundColor: 'rgba(0, 0, 0, 0.6)',
+           zIndex: 10000,
+           backdropFilter: 'blur(3px)',
+           WebkitBackdropFilter: 'blur(3px)'
+         }}
+         onClick={handleClose}>
+      <div 
+        className="bg-white dark:bg-gray-800 p-8 max-w-md w-full rounded-lg relative border-4 border-indigo-900 shadow-2xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <button 
+          className="absolute top-2 right-2 p-2 rounded-full hover:bg-gray-100 dark:hover:bg-gray-700"
+          onClick={handleClose}
+          aria-label="Close"
+        >
+          <FaTimes />
+        </button>
+        
+        <h2 className="text-xl font-bold mb-4 text-center" style={{ fontFamily: "'Press Start 2P', cursive" }}>
+          Get 10% Off!
+        </h2>
+        
+        <p className="mb-4 text-center text-gray-600 dark:text-gray-300" style={{ fontFamily: "'VT323', monospace" }}>
+          Subscribe to our newsletter for exclusive deals, retro gaming news, and special offers!
+        </p>
+        
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div>
+            <input
+              type="email"
+              placeholder="Your email address"
+              className="input-pixel w-full"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+            />
           </div>
           
-          {success ? (
-            <div className="bg-green-50 dark:bg-green-900 p-4 rounded-md text-green-800 dark:text-green-200 text-center mb-4">
-              {success}
+          {message && (
+            <div className={`text-sm text-center ${message.type === 'success' ? 'text-green-600' : 'text-red-600'}`}>
+              {message.text}
             </div>
-          ) : (
-            <form onSubmit={handleSubmit}>
-              {error && (
-                <div className="bg-red-50 dark:bg-red-900 p-3 rounded-md text-red-800 dark:text-red-200 text-sm mb-4">
-                  {error}
-                </div>
-              )}
-              
-              <div className="mb-4">
-                <input
-                  type="email"
-                  placeholder="Your email address"
-                  className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  required
-                />
-              </div>
-              
-              <button
-                type="submit"
-                disabled={isSubmitting}
-                className="w-full bg-primary text-white py-3 rounded-md hover:bg-primary-dark transition duration-200 disabled:bg-gray-400"
-              >
-                {isSubmitting ? 'Subscribing...' : 'Subscribe Now'}
-              </button>
-              
-              <p className="text-xs text-gray-500 dark:text-gray-400 mt-4 text-center">
-                By subscribing you agree to our{' '}
-                <a href="/privacy" className="text-primary hover:underline">Privacy Policy</a> and consent to receive updates from our company.
-              </p>
-            </form>
           )}
-        </div>
+          
+          <button
+            type="submit"
+            disabled={isSubmitting}
+            className="btn-pixel bg-accent text-accent-foreground hover:bg-pink-700 w-full"
+          >
+            {isSubmitting ? 'Subscribing...' : 'Subscribe & Save'}
+          </button>
+          
+          <p className="text-xs text-gray-500 dark:text-gray-400 text-center">
+            We respect your privacy. Unsubscribe at any time.
+          </p>
+        </form>
       </div>
     </div>
   );
-};
-
-export default NewsletterPopup;
+}

@@ -5,21 +5,28 @@ import { motion, AnimatePresence } from 'framer-motion';
 const faqs = [
   {
     question: "What is your delivery timeframe?",
-    answer: "We typically deliver within 3-5 working days within the UK."
+    answer: "We deliver within 3-7 business days across the UK. During peak periods, delivery may take up to 10 business days. We provide tracking information for all shipments to keep you informed throughout the delivery process."
   },
   {
     question: "Do you ship internationally?",
-    answer: "Yes, we ship to most countries. International delivery times vary by location."
+    answer: "Yes, we offer international shipping to most countries. Delivery times vary by location. Please refer to our shipping policy for specific details regarding your region."
   },
   {
     question: "What is your return policy?",
-    answer: "We offer a 30-day return policy for unworn items in original packaging."
+    answer: "We offer a 30-day return policy for unused items in their original packaging. Please contact our customer service team for return authorization before sending any items back."
+  },
+  {
+    question: "What is your refund policy?",
+    answer: "Refunds are processed within 5-7 business days after we receive your returned item. The refund will be issued to your original payment method. Please note that shipping costs are non-refundable, and a restocking fee may apply for certain items. For damaged or incorrect items, we provide full refunds including shipping costs."
   },
   {
     question: "Do you accept payments from different countries?",
-    answer: "Yes, we accept international payments through all major credit cards, and other secure payment methods. Currency conversion is handled automatically at checkout."
+    answer: "Yes, we accept international payments through all major credit cards and other secure payment methods. Currency conversion is handled automatically at checkout for your convenience."
+  },
+  {
+    question: "Are your products original or reproductions?",
+    answer: "Our products are high-quality reproductions, not vintage originals. Each item is carefully curated with attention to detail and manufactured using quality materials. All cartridges are thoroughly tested and verified to be in working condition before shipment."
   }
-  // Add more FAQs as needed
 ];
 
 export default function FAQPage() {

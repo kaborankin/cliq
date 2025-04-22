@@ -17,7 +17,7 @@ const AboutPage = () => {
         animate={{ y: 0 }}
         className="text-4xl font-bold mb-8 text-center"
       >
-        About CliqSaver store
+        About Primedep
       </motion.h1>
       
       <div className="grid md:grid-cols-2 gap-12 items-center mb-16">
@@ -28,7 +28,7 @@ const AboutPage = () => {
         >
           <h2 className="text-2xl font-semibold mb-4">Our Story</h2>
           <p className="text-gray-600 mb-4">
-            Founded in 2024, CliqStore has been at the forefront of providing high-quality gym wear and fitness accessories. Our mission is to make premium fitness gear accessible to everyone.
+            Founded in 2024, Primedep has been a passionate hub for gaming enthusiasts of all kinds. From nostalgic retro classics to the latest releases and collectible trading cards, our mission is to create the ultimate destination for gamers seeking quality products at accessible prices.
           </p>
           <p className="text-gray-600">
             We believe in sustainability, quality, and customer satisfaction. Every product in our collection is carefully selected to ensure it meets our high standards.
@@ -41,7 +41,7 @@ const AboutPage = () => {
           className="relative h-[400px]"
         >
           <Image
-            src="/img22.jpg"
+            src="/images/retro-bg.jpg"
             alt="About CliqStore"
             fill
             className="object-cover rounded-lg"

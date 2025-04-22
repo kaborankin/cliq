@@ -73,29 +73,26 @@ export async function getAllProducts(): Promise<Product[]> {
     try {
         console.log('Starting getAllProducts function (Shopify only)');
 
-        // Commented out Printful fetching
-        // const printfulProducts = await transformPrintfulProducts(await getProducts());
-        // console.log(`Fetched ${printfulProducts.length} Printful products`);
-
-        // Fetch Shopify products
+        // Fetch Shopify products (assuming it now returns products with an 'images' array)
         const shopifyProducts = await getShopifyProducts();
         console.log(`Fetched ${shopifyProducts.length} Shopify products`);
 
-        // Combine Printful and Shopify products - Now only Shopify
-        // const allProducts = [...printfulProducts, ...shopifyProducts];
-        const allProducts = [...shopifyProducts]; // Use only Shopify products
+        // No need to combine if only using Shopify
+        const allProducts = [...shopifyProducts];
         console.log(`Total products (Shopify only): ${allProducts.length}`);
 
         const customDescriptions = await CustomDescription.find().lean();
         const descriptionsMap = new Map(
-            customDescriptions.map((desc: any) => [desc.product_id, desc.custom_description])
+            customDescriptions.map((desc: any) => [String(desc.product_id), desc.custom_description]) // Ensure key is string
         );
 
         const finalProducts = allProducts.map(product => {
-            // Ensure product.id is treated as a string for map lookup if necessary
-            const productIdString = String(product.id); // Or product.external_id if that's the key
+            // Use the product's actual ID (string or number as defined) for lookup
+            const productIdString = String(product.id); // Use the correct ID field
             return {
                 ...product,
+                // Ensure the images array from shopifyProducts is carried over
+                images: product.images || [product.thumbnail], // Keep existing images or fallback
                 customDescription: descriptionsMap.get(productIdString) || "",
             };
         });
@@ -103,9 +100,9 @@ export async function getAllProducts(): Promise<Product[]> {
         console.log(`Enriched ${finalProducts.length} products with custom descriptions`);
         return finalProducts;
     } catch (error) {
-        console.error('Error in getAllProducts:', error);
+        // ...existing error handling...
         handleApiError(error, 'Error in getAllProducts');
-        throw error; // Re-throw error after logging
+        throw error;
     }
 }
 
@@ -138,5 +135,6 @@ export const getCustomDescription = async (product_id: string) => {
 
 export const getProductById = async (id: string): Promise<Product | null> => {
     const products = await getAllProducts();
+    // Find using the correct ID type (string or number)
     return products.find((p) => String(p.id) === id) || null;
 };

@@ -15,22 +15,38 @@ import { stripe } from "@/lib/stripe"; // Import the shared instance
 export async function POST(req: NextRequest) {
   try {
     await dbConnect();
-    const body = await req.json();
+    
+    // Add better error handling for JSON parsing
+    let body;
+    try {
+      body = await req.json();
+    } catch (jsonError) {
+      console.error("Failed to parse request body as JSON:", jsonError);
+      return NextResponse.json(
+        { error: "Invalid request format. Please provide valid JSON data." },
+        { status: 400 }
+      );
+    }
+    
     console.log("Received checkout request:", body);
     
-    const { items, email, shippingAddress, billingAddress } = body;
+    // Validate required fields
+    const { items } = body;
+    const email = body.email || null; // Make email optional
+    
+    if (!items || !Array.isArray(items) || items.length === 0) {
+      return NextResponse.json(
+        { error: "No valid items provided in the request" },
+        { status: 400 }
+      );
+    }
+
+    const { shippingAddress, billingAddress } = body;
     
     const origin = req.headers.get("origin") || 
                    process.env.NEXT_PUBLIC_APP_URL || 
                    "http://localhost:3000";
     
-    if (!items || !Array.isArray(items) || items.length === 0) {
-      return NextResponse.json(
-        { error: "Cart is empty" },
-        { status: 400 }
-      );
-    }
-
     try {
       await updateInventory(items, origin);
     } catch (error) {
@@ -118,20 +134,19 @@ export async function POST(req: NextRequest) {
     }
 
     const session = await stripe.checkout.sessions.create({
+      payment_method_types: ["card"],
+      billing_address_collection: 'required', // Ensure we collect billing info
+      shipping_address_collection: {
+        allowed_countries: ["GB", "US", "CA", "AU", "NZ", "FR", "DE", "IT", "ES"],
+      },
       line_items,
       mode: "payment",
-      success_url: `${origin}/checkout/success?session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${origin}/checkout/cancel`,
-      ...(email && email !== 'guest@example.com' ? { customer_email: email } : {}),
-      payment_method_types: paymentMethods,
+      success_url: `${process.env.NEXT_PUBLIC_APP_URL}/checkout/success?session_id={CHECKOUT_SESSION_ID}`,
+      cancel_url: `${process.env.NEXT_PUBLIC_APP_URL}/cart`,
       metadata: {
         orderId: orderId,
         orderDbId: order._id.toString(),
       },
-      shipping_address_collection: {
-        allowed_countries: ['GB'],
-      },
-      billing_address_collection: 'required',
     });
 
     return NextResponse.json({ url: session.url });

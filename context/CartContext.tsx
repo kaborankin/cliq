@@ -1,6 +1,6 @@
 'use client';
 
-import React, { createContext, useContext, useReducer, useCallback, useState, useEffect } from 'react';
+import React, { createContext, useContext, useReducer, useCallback, useState, useEffect, useMemo } from 'react';
 
 export interface CartItem {
   id: number;
@@ -125,13 +125,13 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   // Return the context value (state + actions)
-  const contextValue = {
+  const contextValue = useMemo(() => ({
     state,
     addToCart,
     removeFromCart,
     updateItemQuantity,
-    clearCart,
-  };
+    clearCart
+  }), [state, addToCart, removeFromCart, updateItemQuantity, clearCart]);
 
   return (
     <CartContext.Provider value={contextValue}>

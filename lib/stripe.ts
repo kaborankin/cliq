@@ -2,7 +2,7 @@ import Stripe from "stripe";
 
 // Ensure environment variables are loaded correctly
 const secretKey = process.env.STRIPE_SECRET_KEY;
-const apiVersion = "2024-09-30.acacia"; // Use your desired API version
+const apiVersion = "2024-12-18.acacia"; // Use your desired API version
 
 if (!secretKey) {
   if (process.env.NODE_ENV === 'production') {

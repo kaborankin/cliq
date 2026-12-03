@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, jest, test } from "@jest/globals";
 import { parseCheckoutCart, quoteCheckout } from "@/lib/utils/checkout";
-import { createShopifyOrder } from "@/lib/utils/shopify-order";
+import { createShopifyOrder, ShopifyOrderRejected } from "@/lib/utils/shopify-order";
 
 const variantId = "gid://shopify/ProductVariant/123";
 const variant = {
@@ -82,4 +82,24 @@ test("creates a paid Shopify order using the variant GID and Shopify inventory p
     },
     options: { inventoryBehaviour: "DECREMENT_OBEYING_POLICY" },
   });
+});
+
+test("classifies Shopify user errors as rejection and transport errors as uncertain", async () => {
+  const input = {
+    orderId: "fixture-order",
+    email: "test@example.com",
+    items: [{ variantId, quantity: 2, price: "12.34" }],
+    shippingAddress: {
+      firstName: "Test", lastName: "Buyer", address1: "Example Road",
+      city: "London", countryCode: "GB", zip: "SW1A 1AA",
+    },
+  };
+  fetchMock.mockResolvedValueOnce(Response.json({
+    data: { orderCreate: { order: null, userErrors: [{ message: "Insufficient inventory" }] } },
+  }));
+  await expect(createShopifyOrder(input)).rejects.toThrow(ShopifyOrderRejected);
+
+  const timeout = new DOMException("Timed out", "TimeoutError");
+  fetchMock.mockRejectedValueOnce(timeout);
+  await expect(createShopifyOrder(input)).rejects.toBe(timeout);
 });

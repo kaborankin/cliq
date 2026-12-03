@@ -54,6 +54,7 @@ test("charges the Shopify quote and links the Stripe session before returning ch
     line_items: [{ quantity: 2, price_data: {
       unit_amount: 1234, currency: "gbp", product_data: { name: "Catalog product" },
     } }],
+    cancel_url: "https://store.example/checkout/cancel",
     success_url: "https://store.example/checkout/success?session_id={CHECKOUT_SESSION_ID}",
   }), { idempotencyKey: "order-fixture" });
   expect(Order.updateOne).toHaveBeenCalledWith({ _id: "db-fixture" }, { stripeSessionId: "cs_test_fixture" });

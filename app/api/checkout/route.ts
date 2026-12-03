@@ -54,7 +54,7 @@ export async function POST(req: Request) {
       })),
       mode: "payment",
       success_url: appUrl.origin + "/checkout/success?session_id={CHECKOUT_SESSION_ID}",
-      cancel_url: appUrl.origin + "/cart",
+      cancel_url: appUrl.origin + "/checkout/cancel",
       metadata: { orderId: order.orderId, orderDbId: order.id },
     }, { idempotencyKey: order.orderId });
 

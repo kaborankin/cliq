@@ -1,4 +1,6 @@
 import React from "react";
+import { redirect } from "next/navigation";
+import { isAdminSession } from "@/lib/auth/config";
 // Removed unused 'redirect' import
 // import { redirect } from "next/navigation";
 import { getAllProducts } from "@/actions/getAllProducts";
@@ -8,6 +10,7 @@ import { updateDescriptionAction } from "@/app/admin/edit-product-descriptions/a
 export const dynamic = "force-dynamic";
 
 export default async function EditProductDescriptionsPage() {
+  if (!await isAdminSession()) redirect("/auth/signin");
   const products = await getAllProducts();
   return (
     <div className="container mx-auto p-8">

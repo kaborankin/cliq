@@ -6,6 +6,7 @@ import { Product, SyncVariant } from "@/types/Product";
 import { handleApiError, withRetry } from '@/lib/utils/apiUtils';
 import CustomDescription from "@/models/customDescription";
 import dbConnect from "@/lib/dbConnect";
+import { isAdminSession } from "@/lib/auth/config";
 // import getProducts from './getProducts'; // Commented out Printful products import
 import { getShopifyProducts } from './getShopifyProducts'; // Import Shopify products
 
@@ -110,6 +111,11 @@ export const updateCustomDescription = async (
     product_id: string,
     description: string
 ) => {
+    if (!await isAdminSession()) throw new Error("Unauthorized");
+    if (typeof product_id !== "string" || !/^[1-9]\d{0,19}$/.test(product_id) ||
+        typeof description !== "string" || description.length > 10000) {
+        throw new Error("Invalid product description");
+    }
     await dbConnect();
     const updatedDescription = await CustomDescription.findOneAndUpdate(
         { product_id },

@@ -12,16 +12,20 @@ export const authOptions: NextAuthOptions = {
     }),
   ],
   callbacks: {
-    async signIn({ user }) {
-      const allowedEmails = [process.env.ADMIN_EMAIL];
-      return allowedEmails.includes(user.email || '');
+    async signIn({ user, profile }) {
+      return Boolean(process.env.ADMIN_EMAIL && user.email === process.env.ADMIN_EMAIL &&
+        profile && "email_verified" in profile && profile.email_verified === true);
     },
     async session({ session }) {
       return session;
     },
     async redirect({ url, baseUrl }) {
-      if (url.startsWith(baseUrl)) return url;
-      if (url.startsWith('/')) return new URL(url, baseUrl).toString();
+      try {
+        const destination = new URL(url, baseUrl);
+        if (destination.origin === new URL(baseUrl).origin) return destination.href;
+      } catch {
+        // Invalid callback URLs return to the application.
+      }
       return baseUrl;
     }
   },
@@ -35,8 +39,8 @@ type AuthHandler = (req: NextRequest, ...args: unknown[]) => Promise<NextRespons
 
 export const withAuth = (handler: AuthHandler) => {
   return async (req: NextRequest, ...args: unknown[]) => {
-    const session = await getServerSession(authOptions);
-    if (!session?.user) {
+    const authorized = await isAdminSession();
+    if (!authorized) {
       return NextResponse.json(
         { error: 'Unauthorized', status: 'error' },
         { status: 401 }
@@ -45,3 +49,9 @@ export const withAuth = (handler: AuthHandler) => {
     return handler(req, ...args);
   };
 };
+export async function isAdminSession() {
+  const adminEmail = process.env.ADMIN_EMAIL;
+  if (!adminEmail) return false;
+  const session = await getServerSession(authOptions);
+  return session?.user?.email === adminEmail;
+}

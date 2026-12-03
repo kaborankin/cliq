@@ -16,8 +16,16 @@ interface PaidOrder {
   };
 }
 
+export class ShopifyOrderRejected extends Error {}
+
 export async function createShopifyOrder(order: PaidOrder) {
-  const { adminToken, domain, apiVersion } = validateShopifyAdminConfig();
+  let config;
+  try {
+    config = validateShopifyAdminConfig();
+  } catch {
+    throw new ShopifyOrderRejected("Shopify Admin configuration is missing");
+  }
+  const { adminToken, domain, apiVersion } = config;
   const response = await fetch("https://" + domain + "/admin/api/" + apiVersion + "/graphql.json", {
     method: "POST",
     headers: { "Content-Type": "application/json", "X-Shopify-Access-Token": adminToken },
@@ -53,7 +61,12 @@ export async function createShopifyOrder(order: PaidOrder) {
 
   if (!response.ok) throw new Error("Shopify order request failed");
   const payload = await response.json();
-  const created = payload.data?.orderCreate?.order;
+  const result = payload.data?.orderCreate;
+  if (result?.order === null && Array.isArray(result.userErrors) &&
+      result.userErrors.length > 0 && !payload.errors?.length) {
+    throw new ShopifyOrderRejected("Shopify rejected the order");
+  }
+  const created = result?.order;
   if (typeof created?.id !== "string" || typeof created.name !== "string") {
     throw new Error("Shopify did not confirm order creation");
   }

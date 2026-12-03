@@ -63,6 +63,7 @@ const OrderSchema = new mongoose.Schema({
   stripeSessionId: String,
   checkoutAmount: Number,
   shopifySyncStartedAt: Date,
+  shopifySyncState: { type: String, enum: ["processing", "synced", "rejected", "uncertain"] },
   email: {
     type: String,
     required: true

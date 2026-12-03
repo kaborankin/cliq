@@ -43,19 +43,12 @@ export default function CheckoutSuccessPage() {
   };
 
   useEffect(() => {
-    // Only clear cart once when the page loads with a valid session ID
-    if (sessionId && !cartCleared) {
-      console.log('Clearing cart after successful checkout');
+    // Clear the cart only after the order summary verifies payment.
+    if (sessionId && orderDetails && !cartCleared) {
       clearCart();
       setCartCleared(true);
-      
-      // You could also store the sessionId in localStorage to prevent
-      // clearing again if user refreshes the page
-      if (typeof window !== 'undefined') {
-        localStorage.setItem('last_completed_checkout', sessionId);
-      }
     }
-  }, [sessionId, clearCart, cartCleared]);
+  }, [sessionId, orderDetails, clearCart, cartCleared]);
 
   useEffect(() => {
     // Only fetch if we have a session ID
@@ -67,11 +60,7 @@ export default function CheckoutSuccessPage() {
 
     const fetchOrderDetails = async (attempt = 1, maxAttempts = 3) => {
       try {
-        console.log(`Fetching order details (attempt ${attempt}/${maxAttempts})`);
-        const response = await fetch(`/api/orders/details?session_id=${sessionId}`);
-        
-        // More detailed logging for debugging
-        console.log(`Response status: ${response.status}`);
+        const response = await fetch(`/api/orders/details?session_id=${encodeURIComponent(sessionId)}`);
         
         if (!response.ok) {
           throw new Error(`Server responded with ${response.status}`);
@@ -80,32 +69,16 @@ export default function CheckoutSuccessPage() {
         let data;
         try {
           data = await response.json();
-          console.log('Order details received:', data);
-        } catch (jsonError) {
-          console.error('Failed to parse JSON response:', jsonError);
+        } catch {
           throw new Error('Invalid response from server');
         }
         
         // Make sure we have valid data
         if (!data || !data.order) {
-          console.error('Missing order data in response:', data);
           throw new Error('Invalid order data received');
         }
         
-        // Try to extract email with multiple fallbacks
-        let customerEmail = data.order.email;
-        if (!customerEmail && sessionId) {
-          // If we don't have email in order but have session ID, try a direct Stripe lookup
-          try {
-            // This is optional and would require client-side Stripe integration
-            // For simplicity, we'll just use a fallback like "Not available"
-            customerEmail = "Processing - Check your inbox";
-          } catch (err) {
-            console.error('Failed to get email from Stripe:', err);
-          }
-        }
-        
-        // Process and set order details safely
+        // Format the verified order summary.
         const orderData = {
           id: data.order.id || data.order._id || 'N/A',
           orderNumber: data.order.orderNumber || data.order.shopifyOrderNumber || 'N/A',
@@ -131,8 +104,7 @@ export default function CheckoutSuccessPage() {
         
         setOrderDetails(orderData);
         setLoading(false);
-      } catch (err) {
-        console.error('Error caught:', err);
+      } catch {
         
         // Retry logic for transient errors
         if (attempt < maxAttempts) {
@@ -142,7 +114,7 @@ export default function CheckoutSuccessPage() {
         } else {
           // After all retries fail, set recovery UI flag
           setShowRecoveryUI(true);
-            setError('Your payment has been received and confirmed. Your order and tracking information will be forwarded to your email. Thanks for shopping with us :).');
+          setError('We could not verify your checkout. If Stripe confirmed your payment, check your email or contact support before trying again.');
           setLoading(false);
         }
       }
@@ -179,14 +151,6 @@ export default function CheckoutSuccessPage() {
   if (error) {
     return (
       <div className="container mx-auto px-4 py-16 max-w-4xl">
-        <div className="text-center mb-12">
-          <FaCheckCircle className="text-6xl mx-auto mb-6 text-green-500" />
-          <h1 className="text-3xl font-bold mb-2">Thank You For Your Order!</h1>
-          <p className="text-xl text-gray-600 mb-4">
-            Your order has been received and is being processed.
-          </p>
-        </div>
-
         <div className="bg-white border-4 border-indigo-900 rounded-lg p-8 mb-10 shadow-lg">
           <div className="text-center mb-6">
             <FaExclamationTriangle className="text-4xl mx-auto mb-4 text-yellow-500" />

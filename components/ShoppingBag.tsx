@@ -76,19 +76,12 @@ const ShoppingBag: React.FC<ShoppingBagProps> = ({ className }) => {
           // Ensure we're constructing a valid JSON payload
           const payload = {
             items: items.map(item => ({
-              id: item.id,
-              name: item.name,
               variant_id: item.variant_id,
               external_variant_id: item.external_variant_id,
-              price: item.price,
               quantity: item.quantity,
-              size: item.size || 'One size',
-              thumbnail: item.thumbnail,
-              description: `${item.name} - Size: ${item.size || 'One size'}`
             }))
           };
       
-          console.log("Sending checkout payload:", payload);
       
           const response = await fetch("/api/checkout", {
             method: "POST",

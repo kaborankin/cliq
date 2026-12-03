@@ -2,8 +2,6 @@ import mongoose from "mongoose";
 
 const MONGO_URI = process.env.MONGODB_URI;
 
-if (!MONGO_URI) throw new Error("MONGO_URI is not defined");
-
 // Add a type for the mongoose cache
 interface MongooseCache {
   conn: mongoose.Connection | null;
@@ -28,10 +26,17 @@ export default async function dbConnect() {
     cached = global.mongoose = { conn: null, promise: null };
   }
   if (cached.conn) return cached.conn;
+  if (!MONGO_URI) throw new Error("MONGODB_URI is not configured");
   if (!cached.promise) {
-    cached.promise = mongoose.connect(MONGO_URI!).then(m => m); // Removed unsupported options
+    cached.promise = mongoose.connect(MONGO_URI);
   }
-  await cached.promise;
+  const pending = cached.promise;
+  try {
+    await pending;
+  } catch (error) {
+    if (cached.promise === pending) cached.promise = null;
+    throw error;
+  }
   cached.conn = mongoose.connection; // Use mongoose.connection instead of the returned Mongoose instance
   return cached.conn;
 }

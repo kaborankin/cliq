@@ -35,6 +35,10 @@ interface OrderConfirmationParams {
   };
 }
 
+function escapeHtml(value: string) {
+  return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
 // Create a reusable transporter object using SMTP transport
 function getTransporter() {
   return nodemailer.createTransport({
@@ -53,25 +57,7 @@ function getTransporter() {
  */
 export async function sendEmail({ to, subject, text, html }: EmailParams): Promise<boolean> {
   try {
-    // Check if email configuration exists and log details without exposing credentials
-    if (!process.env.EMAIL_SERVER_USER || !process.env.EMAIL_SERVER_PASSWORD) {
-      console.error('Email configuration is missing:', {
-        EMAIL_SERVER_HOST: Boolean(process.env.EMAIL_SERVER_HOST),
-        EMAIL_SERVER_USER: Boolean(process.env.EMAIL_SERVER_USER),
-        EMAIL_SERVER_PASSWORD: Boolean(process.env.EMAIL_SERVER_PASSWORD),
-        EMAIL_SERVER_PORT: Boolean(process.env.EMAIL_SERVER_PORT)
-      });
-      return false;
-    }
-
-    // Log email configuration (without sensitive data)
-    console.log('Email configuration found:', {
-      host: process.env.EMAIL_SERVER_HOST,
-      port: process.env.EMAIL_SERVER_PORT,
-      secure: process.env.EMAIL_SERVER_SECURE === 'true',
-      user: process.env.EMAIL_SERVER_USER ? '✓ Configured' : '✗ Missing',
-      pass: process.env.EMAIL_SERVER_PASSWORD ? '✓ Configured' : '✗ Missing'
-    });
+    if (!process.env.EMAIL_SERVER_USER || !process.env.EMAIL_SERVER_PASSWORD) return false;
 
     const transporter = getTransporter();
     
@@ -83,12 +69,9 @@ export async function sendEmail({ to, subject, text, html }: EmailParams): Promi
       html,
     };
 
-    console.log(`Sending email to ${to} with subject: ${subject}`);
-    const info = await transporter.sendMail(mailOptions);
-    console.log('Email sent:', info.messageId);
+    await transporter.sendMail(mailOptions);
     return true;
-  } catch (error) {
-    console.error('Error sending email:', error);
+  } catch {
     return false;
   }
 }
@@ -170,7 +153,7 @@ export async function sendOrderConfirmationEmail({
       <div class="content">
         <p>Thank you for your order!</p>
         
-        <div class="order-number">Order #${orderNumber}</div>
+        <div class="order-number">Order #${escapeHtml(orderNumber)}</div>
         <p>Order Date: ${formattedDate}</p>
         
         <h2>Your Items</h2>
@@ -178,7 +161,7 @@ export async function sendOrderConfirmationEmail({
           .map(
             (item) => `
             <div class="item">
-              <strong>${item.name}</strong><br>
+              <strong>${escapeHtml(item.name)}</strong><br>
               Quantity: ${item.quantity}<br>
               Price: £${parseFloat(item.price.toString()).toFixed(2)}
             </div>
@@ -190,7 +173,7 @@ export async function sendOrderConfirmationEmail({
         
         <div class="address">
           <h2>Shipping Address</h2>
-          <p>${shippingAddress.replace(/\n/g, '<br>')}</p>
+          <p>${escapeHtml(shippingAddress).replace(/\n/g, '<br>')}</p>
         </div>
         
         <p>Your order will be processed and shipped soon. We'll send you shipping updates separately.</p>

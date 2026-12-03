@@ -1,3 +1,5 @@
+export const SHOPIFY_API_VERSION = '2026-10';
+
 /**
  * Utility functions for Shopify integration
  */
@@ -30,7 +32,7 @@ export function validateShopifyStorefrontConfig() {
 export function validateShopifyAdminConfig() {
   const adminToken = process.env.SHOPIFY_ADMIN_API_TOKEN;
   const domain = process.env.NEXT_PUBLIC_SHOPIFY_STORE_DOMAIN;
-  const apiVersion = process.env.SHOPIFY_ADMIN_API_VERSION || '2023-04';
+  const apiVersion = process.env.SHOPIFY_ADMIN_API_VERSION || SHOPIFY_API_VERSION;
   
   if (!adminToken || adminToken.trim() === '') {
     throw new Error('Shopify Admin API token is not configured. Please check your environment variables.');

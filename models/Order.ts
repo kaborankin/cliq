@@ -61,6 +61,8 @@ const OrderSchema = new mongoose.Schema({
   printfulOrderId: String,
   printfulStatus: String,
   stripeSessionId: String,
+  checkoutAmount: Number,
+  shopifySyncStartedAt: Date,
   email: {
     type: String,
     required: true

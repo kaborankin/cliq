@@ -1,5 +1,6 @@
 "use server";
 
+import { SHOPIFY_API_VERSION } from '@/lib/utils/shopify';
 import { Product } from "@/types/Product";
 import { handleApiError } from '@/lib/utils/apiUtils';
 
@@ -10,7 +11,7 @@ if (!SHOPIFY_STORE_DOMAIN || !SHOPIFY_STOREFRONT_TOKEN) {
   console.error("Shopify configuration missing. Please check your environment variables.");
 }
 
-const STOREFRONT_API_URL = `https://${SHOPIFY_STORE_DOMAIN}/api/2024-01/graphql.json`;
+const STOREFRONT_API_URL = `https://${SHOPIFY_STORE_DOMAIN}/api/${SHOPIFY_API_VERSION}/graphql.json`;
 
 async function fetchShopifyProducts(): Promise<any[]> {
   if (!STOREFRONT_API_URL || !SHOPIFY_STOREFRONT_TOKEN) {
@@ -97,6 +98,8 @@ export async function getShopifyProducts(): Promise<Product[]> {
       const imageUrls = p.images?.edges?.map((edge: any) => processShopifyImage(edge.node.url)) || [];
       const featuredImageUrl = processShopifyImage(p.featuredImage?.url) || '';
 
+      const defaultVariant = p.variants?.edges?.length === 1 ? p.variants.edges[0].node : undefined;
+
       return {
         id: parseInt(p.id.split('/').pop() || '0'), // Consider changing Product.id to string
         external_id: p.handle,
@@ -144,8 +147,8 @@ export async function getShopifyProducts(): Promise<Product[]> {
         // Default values for fields potentially not directly from Shopify product
         quantity: 0,
         size: '', // Should be derived from selected variant later
-        variant_id: 0, // Should be derived from selected variant later
-        external_variant_id: '', // Should be derived from selected variant later
+        variant_id: Number(defaultVariant?.id.split('/').pop() || 0),
+        external_variant_id: defaultVariant?.id || '',
         price: p.priceRange?.minVariantPrice?.amount || '0', // Base price
         isInStock: true, // Or derive from `availableForSale` if fetched
         printful_id: p.id, // Using Shopify GID here, might need adjustment if mixing Printful

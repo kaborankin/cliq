@@ -4,6 +4,7 @@
 import React, { useState, memo } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { Product } from '@/types/Product';
 import { useCart } from '@/context/CartContext';
 import { toast } from 'react-hot-toast';
@@ -48,11 +49,16 @@ interface ProductCardProps {
 const ProductCard: React.FC<ProductCardProps> = ({ product, className = "" }) => {
   const [imageError, setImageError] = useState(false);
   const { addToCart } = useCart();
+  const router = useRouter();
   const [isImageLoading, setIsImageLoading] = useState(true);
 
   const handleAddToCart = (e: React.MouseEvent<HTMLButtonElement>) => {
     e.preventDefault();
     e.stopPropagation();
+    if (!product.external_variant_id && !product.variant_id) {
+      router.push('/products/' + (product.external_id || product.id));
+      return;
+    }
     
     try {
       // Ensure price is always a string before adding to cart

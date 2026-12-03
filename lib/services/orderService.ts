@@ -1,5 +1,6 @@
 "use server"
 
+import { SHOPIFY_API_VERSION } from '@/lib/utils/shopify';
 import { handleApiError, withRetry } from '@/lib/utils/apiUtils';
 import { getPrintfulOrderStatus } from '@/actions/getOrders';
 import { PrintfulOrder } from '@/types/OrderTypes';
@@ -12,7 +13,7 @@ const PRINTFUL_API_URL = 'https://api.printful.com';
 
 const SHOPIFY_ACCESS_TOKEN = process.env.SHOPIFY_ADMIN_ACCESS_TOKEN;
 const SHOPIFY_STORE_DOMAIN = process.env.NEXT_PUBLIC_SHOPIFY_STORE_DOMAIN;
-const SHOPIFY_API_URL = `https://${SHOPIFY_STORE_DOMAIN}/admin/api/2024-01/graphql.json`;
+const SHOPIFY_API_URL = `https://${SHOPIFY_STORE_DOMAIN}/admin/api/${SHOPIFY_API_VERSION}/graphql.json`;
 
 type OrderProvider = 'printful' | 'shopify';
 

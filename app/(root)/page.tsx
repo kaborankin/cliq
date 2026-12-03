@@ -61,6 +61,10 @@ export default function Home() {
   };
 
   const handleAddToCart = (product: Product) => {
+    if (!product.external_variant_id && !product.variant_id) {
+      window.location.assign('/products/' + (product.external_id || product.id));
+      return;
+    }
     try {
       // Ensure price is always a string before adding to cart
       const priceAsString = typeof product.price === 'number' 

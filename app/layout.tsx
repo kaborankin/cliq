@@ -2,7 +2,6 @@ import { Inter } from 'next/font/google';
 import "./globals.css";
 import { Metadata } from 'next';
 import LayoutWrapper from './LayoutWrapper'; // Changed to default import
-import CommerceProvider from '@/providers/CommerceProvider';
 import { Toaster } from "@/components/ui/toaster";
 import Script from "next/script";
 
@@ -68,10 +67,6 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <CommerceProvider
-      storefrontAccessToken={process.env.NEXT_PUBLIC_SHOPIFY_STOREFRONT_ACCESS_TOKEN || ''}
-      domain={process.env.NEXT_PUBLIC_SHOPIFY_STORE_DOMAIN || ''}
-    >
       <html lang={process.env.NEXT_PUBLIC_DEFAULT_LANG || "en"} suppressHydrationWarning className={inter.variable}>
         <head>
           {/* Trustpilot Script - Should still be beforeInteractive */}
@@ -265,6 +260,5 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           </LayoutWrapper>
         </body>
       </html>
-    </CommerceProvider>
   );
 }
